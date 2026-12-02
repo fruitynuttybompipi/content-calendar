@@ -153,6 +153,10 @@ drop policy if exists "read" on public.team_members;
 create policy "read" on public.brands for select to anon, authenticated using (true);
 create policy "read" on public.team_members for select to anon, authenticated using (true);
 create policy "link access" on public.posts for all to anon, authenticated using (true) with check (true);
+-- Table access for the website (needed when new tables are not exposed automatically)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.posts to anon, authenticated;
+grant select on public.brands, public.team_members to anon, authenticated;
 grant execute on function public.check_pin(text) to anon, authenticated;
 grant execute on function public.review_post(uuid, text, text, text) to anon, authenticated;
 grant execute on function public.save_brand(text, uuid, text, text, text) to anon, authenticated;
