@@ -37,7 +37,7 @@ update private.settings set pin_hash = extensions.crypt('NEW-PIN', extensions.ge
 - **Copy buttons:** copy the caption together with the hashtags, ready to paste into each platform.
 - **Right-click** a day to add a post on that date. Right-click a post to open it, copy its caption, or approve it (owner only).
   With the keyboard, press Shift+F10 or the Menu key on a focused day or post.
-- **Images** are resized to at most 1600px before upload, to keep the calendar fast. Videos upload as they are.
+- **Photos are compressed before upload:** resized to at most 1600px and saved as JPEG (PNGs with transparency stay PNG), plus a small 480px thumbnail for the calendar. A message shows how much was saved. Videos upload as they are, up to 50 MB (the free plan limit).
 - **Dark mode** follows the device's light or dark setting.
 
 **Updating:** if you already ran `schema.sql`, run the new version again. It keeps your posts and your PIN.

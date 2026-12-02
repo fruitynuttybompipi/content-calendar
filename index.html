@@ -162,7 +162,7 @@ main{padding:0 20px 48px}
 .lday h2{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .stack{display:flex;flex-direction:column;gap:8px}
 .empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted);padding:48px 20px;text-align:center;background:var(--surface);border-radius:var(--radius);border:1px dashed var(--line)}
-.empty .i{width:32px;height:32px;color:var(--accent)}
+.empty>.i{width:32px;height:32px;color:var(--accent)}
 
 /* ---------- dialog ---------- */
 dialog{border:0;padding:0;background:transparent;width:min(1000px,96vw);max-height:92vh;overflow:visible;color:var(--ink)}
@@ -451,20 +451,33 @@ function textOn(hex) {
   return (1.05 / (lum + .05)) >= ((lum + .05) / .0545) ? '#fff' : '#1a1c33';
 }
 // Downscale big photos before upload. shortcut: JPEG/PNG/WebP only; GIF and video upload as-is.
+// Image compressor: resize to `max` px on the long side and re-encode before upload.
+// PNGs with transparency stay PNG; everything else becomes JPEG (quality 0.82).
+// Returns the original file when it is already small or compression would not help.
 async function shrink(file, max = 1600) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file; // shortcut: GIF/HEIC upload as-is
   try {
     const bmp = await createImageBitmap(file);
     const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
-    if (s === 1 && file.size < 1.5e6) return file;
+    if (s === 1 && file.size < 300e3) return file;
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    const blob = await new Promise(r => c.toBlob(r, type, .85));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, c.width, c.height);
+    let alpha = false;
+    if (file.type !== 'image/jpeg') { // sample for transparency
+      const t = document.createElement('canvas'); t.width = t.height = 64;
+      const tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(bmp, 0, 0, 64, 64);
+      const px = tg.getImageData(0, 0, 64, 64).data;
+      for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { alpha = true; break; }
+    }
+    const type = alpha ? 'image/png' : 'image/jpeg';
+    if (!alpha) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+    const blob = await new Promise(r => c.toBlob(r, type, .82));
     if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.\w+$/, '') + (type === 'image/png' ? '.png' : '.jpg'), { type });
+    return new File([blob], file.name.replace(/\.\w+$/, '') + (alpha ? '.png' : '.jpg'), { type });
   } catch { return file; }
 }
+const size = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const MAX_UPLOAD = 50e6; // Supabase free plan per-file limit
 
 // Same rules as the database trigger, used by demo mode.
 function guard(old, n) {
@@ -816,13 +829,22 @@ function openPost(src) {
   async function upload(files) {
     files = [...files].filter(f => /^(image|video)\//.test(f.type));
     if (!files.length) return;
-    const drop = $('#drop'); drop.disabled = true; drop.innerHTML = `${icon('upload')}Uploading ${files.length}…`;
+    const drop = $('#drop'); drop.disabled = true;
+    let before = 0, after = 0, n = 0;
     try {
-      for (const f of files) {
-        if (f.type.startsWith('video')) { d.media.push({ url: await api.upload(f), type: 'video' }); continue; }
-        const url = await api.upload(await shrink(f)), small = await shrink(f, 480);
+      for (const [i, f] of files.entries()) {
+        drop.innerHTML = `${icon('upload')}${f.type.startsWith('video') ? 'Uploading' : 'Compressing'} ${i + 1} of ${files.length}…`;
+        if (f.type.startsWith('video')) {
+          if (f.size > MAX_UPLOAD) { toast(`${f.name} is ${size(f.size)}. Videos must be under 50 MB: shorten it, or put a link in Notes.`, true); continue; }
+          d.media.push({ url: await api.upload(f), type: 'video' }); continue;
+        }
+        const big = await shrink(f), small = await shrink(f, 480);
+        if (big.size > MAX_UPLOAD) { toast(`${f.name} is too large to upload (${size(big.size)}).`, true); continue; }
+        if (big !== f) { before += f.size; after += big.size; n++; }
+        const url = await api.upload(big);
         d.media.push({ url, thumb: small === f ? url : await api.upload(small).catch(() => url), type: 'image' });
       }
+      if (n) toast(`Compressed ${n} photo${n === 1 ? '' : 's'}: ${size(before)} to ${size(after)}`);
     }
     catch (e) { toast('Upload failed: ' + errMsg(e), true); }
     renderMedia(); $('#drop').focus();
