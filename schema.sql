@@ -1,6 +1,7 @@
 -- Content Calendar — Supabase setup
--- Paste this whole file into Supabase > SQL Editor > New query > Run. Run it once.
--- BEFORE running: change 'CHANGE-ME' near the bottom to your own approval PIN.
+-- Paste this whole file into Supabase > SQL Editor > New query > Run.
+-- BEFORE the first run: change 'CHANGE-ME' near the bottom to your own owner PIN.
+-- Safe to run again after updates: it keeps your data and your existing PIN.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -12,6 +13,14 @@ create table if not exists public.brands (
   logo_url text,
   created_at timestamptz not null default now()
 );
+
+-- ---------- Team members (names for "Assigned to") ----------
+create table if not exists public.team_members (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(trim(name)) > 0),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists team_members_name_idx on public.team_members (lower(name));
 
 -- ---------- Posts ----------
 create table if not exists public.posts (
@@ -97,15 +106,59 @@ begin
    where id = p_id;
 end $$;
 
--- ---------- Access: anyone with the link can view and edit (no logins) ----------
+-- ---------- Settings changes (brands, team members) need the PIN ----------
+create or replace function public.save_brand(p_pin text, p_id uuid, p_name text, p_color text, p_logo_url text)
+returns public.brands language plpgsql security definer set search_path = public, extensions as $$
+declare r public.brands;
+begin
+  if not public.check_pin(p_pin) then raise exception 'Wrong PIN'; end if;
+  if p_id is null then
+    insert into public.brands (name, color, logo_url) values (trim(p_name), p_color, p_logo_url) returning * into r;
+  else
+    update public.brands set name = trim(p_name), color = p_color, logo_url = p_logo_url where id = p_id returning * into r;
+  end if;
+  return r;
+end $$;
+
+create or replace function public.delete_brand(p_pin text, p_id uuid) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.check_pin(p_pin) then raise exception 'Wrong PIN'; end if;
+  delete from public.brands where id = p_id;
+end $$;
+
+create or replace function public.add_member(p_pin text, p_name text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.check_pin(p_pin) then raise exception 'Wrong PIN'; end if;
+  insert into public.team_members (name) values (trim(p_name)) on conflict (lower(name)) do nothing;
+end $$;
+
+create or replace function public.remove_member(p_pin text, p_id uuid) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.check_pin(p_pin) then raise exception 'Wrong PIN'; end if;
+  delete from public.team_members where id = p_id;
+end $$;
+
+-- ---------- Access (no logins) ----------
+-- Posts: anyone with the link can view and edit. Brands and team: view only; changes go through the PIN functions above.
 alter table public.brands enable row level security;
 alter table public.posts enable row level security;
+alter table public.team_members enable row level security;
 drop policy if exists "link access" on public.brands;
 drop policy if exists "link access" on public.posts;
-create policy "link access" on public.brands for all to anon, authenticated using (true) with check (true);
-create policy "link access" on public.posts  for all to anon, authenticated using (true) with check (true);
+drop policy if exists "read" on public.brands;
+drop policy if exists "read" on public.team_members;
+create policy "read" on public.brands for select to anon, authenticated using (true);
+create policy "read" on public.team_members for select to anon, authenticated using (true);
+create policy "link access" on public.posts for all to anon, authenticated using (true) with check (true);
 grant execute on function public.check_pin(text) to anon, authenticated;
 grant execute on function public.review_post(uuid, text, text, text) to anon, authenticated;
+grant execute on function public.save_brand(text, uuid, text, text, text) to anon, authenticated;
+grant execute on function public.delete_brand(text, uuid) to anon, authenticated;
+grant execute on function public.add_member(text, text) to anon, authenticated;
+grant execute on function public.remove_member(text, uuid) to anon, authenticated;
 
 -- ---------- Storage for visuals and logos ----------
 insert into storage.buckets (id, name, public) values ('media', 'media', true)
@@ -115,6 +168,8 @@ drop policy if exists "media upload" on storage.objects;
 create policy "media read"   on storage.objects for select to anon, authenticated using (bucket_id = 'media');
 create policy "media upload" on storage.objects for insert to anon, authenticated with check (bucket_id = 'media');
 
--- ---------- Your approval PIN ----------
-insert into private.settings (id, pin_hash) values (1, crypt('CHANGE-ME', gen_salt('bf')))
-  on conflict (id) do update set pin_hash = excluded.pin_hash;
+-- ---------- Your owner PIN (set on the first run only) ----------
+insert into private.settings (id, pin_hash) values (1, extensions.crypt('CHANGE-ME', extensions.gen_salt('bf')))
+  on conflict (id) do nothing;
+-- To change the PIN later, run this line on its own:
+-- update private.settings set pin_hash = extensions.crypt('NEW-PIN', extensions.gen_salt('bf')) where id = 1;

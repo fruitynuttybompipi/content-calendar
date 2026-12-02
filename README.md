@@ -26,16 +26,21 @@ update private.settings set pin_hash = extensions.crypt('NEW-PIN', extensions.ge
 ```
 
 ## How it works
-- **Team (anyone with the link):** can add and edit posts and brands, and can set a post to Draft or Pending approval.
-  After a post is approved, they can mark it Posted and add the live link.
-- **Owner (after PIN unlock):** opens a draft or pending post and clicks Approve, or clicks Send back with feedback.
-  The database enforces this rule, so the team cannot approve a post even by going around the page.
+- **Team (anyone with the link):** creates a post, then clicks **Save as draft** or **Submit for approval**.
+  After a post is approved, they can click **Mark as posted** and add the live link.
+- **Owner (you):** open **Settings** and enter the PIN once on your device. A **To approve** button then appears at the top,
+  showing how many posts are waiting. Open it and click **Approve**. To send a post back with feedback, click the post itself.
+  The database enforces this, so the team cannot approve a post even by going around the page.
+- **Settings (PIN only):** add, edit or delete brands (logo and colour), add or remove team members, and lock the device.
+  Team members fill the **Assigned to** list on each post.
 - **Editing an approved post:** if someone changes the caption, visuals, platforms, brand or hashtags, the post goes back to Pending approval.
 - **Copy buttons:** copy the caption together with the hashtags, ready to paste into each platform.
 - **Right-click** a day to add a post on that date. Right-click a post to open it, copy its caption, or approve it (owner only).
   With the keyboard, press Shift+F10 or the Menu key on a focused day or post.
 - **Images** are resized to at most 1600px before upload, to keep the calendar fast. Videos upload as they are.
 - **Dark mode** follows the device's light or dark setting.
+
+**Updating:** if you already ran `schema.sql`, run the new version again. It keeps your posts and your PIN.
 
 ## Things to know
 - Anyone who has the link can view and edit, and that includes deleting posts. Share the link only with your team.

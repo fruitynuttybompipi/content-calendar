@@ -39,7 +39,7 @@
   --s-draft:oklch(0.7 0.03 268); --approve:oklch(0.72 0.15 152);
   --sh-1:0 1px 2px oklch(0 0 0/.3),0 3px 10px oklch(0 0 0/.25); --sh-2:0 10px 24px oklch(0 0 0/.4),0 24px 60px oklch(0 0 0/.45);
 }}
-*{box-sizing:border-box} body{margin:0;min-height:100vh}
+*{box-sizing:border-box} body{margin:0;min-height:100vh} [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 ::selection{background:color-mix(in oklab,var(--accent) 28%,var(--surface))}
@@ -272,6 +272,28 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
   .card:hover .media img,.card:hover .media video,.swb:hover,.btn:active{transform:none}
 }
 
+/* ---------- settings & approvals ---------- */
+body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:none}
+.settings{max-width:760px;display:flex;flex-direction:column;gap:16px;padding-top:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--sh-1);padding:18px 20px;animation:rise .35s var(--ease) backwards}
+.panel:nth-of-type(2){animation-delay:.05s}.panel:nth-of-type(3){animation-delay:.1s}
+.panel h2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:16px;font-weight:750}
+.panel h2 .i{color:var(--accent)}
+.panel>.hint{margin:0 0 14px}
+.back{align-self:flex-start}
+.members{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.member{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:3px 3px 3px 12px;font-weight:600;animation:rise .25s var(--ease)}
+.member button{border:0;background:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.member button:hover{background:color-mix(in oklab,var(--danger) 12%,var(--surface));color:var(--danger)}
+.addrow{display:flex;gap:8px}
+.addrow .inp{flex:1}
+.gate{max-width:440px}
+.appr{display:flex;gap:10px;align-items:center;animation:rise .3s var(--ease) backwards}
+.appr .card{flex:1}
+.appr.gone{animation:out .25s var(--ease-in) forwards}
+.dhead .st{margin-right:2px}
+.bar .btn .badge{background:var(--gold);color:var(--on-gold);border-radius:999px;min-width:22px;padding:1px 6px;font-size:12px;font-weight:750;text-align:center}
+
 /* ---------- phone ---------- */
 @media (max-width:720px){
   .bar{padding:10px 12px;gap:8px}
@@ -283,6 +305,7 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
   .btn{min-height:44px;padding:8px 12px}
   .bar .btn .txt{display:none}
   .bar .btn.gold .txt{display:inline}
+  .bar .btn.gold .lg{display:none}
   .nav .btn{min-width:44px}
   .seg button{min-height:38px;padding:6px 10px}
   .seg button .i{display:none}
@@ -306,6 +329,8 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
   .pform{grid-template-columns:1fr}
   .mgrid{grid-template-columns:repeat(3,1fr)}
   .mini{min-height:36px}
+  .appr{flex-direction:column;align-items:stretch}
+  .settings{padding-top:12px}
 }
 </style>
 </head>
@@ -338,6 +363,9 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.6a6.5 6.5 0 0 1 3.5 5.4"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
 </svg>
 
@@ -357,9 +385,9 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
   </div>
   <div class="spacer"></div>
   <div class="actions">
-    <button class="btn" data-act="brands" aria-label="Brands"><svg class="i"><use href="#i-tag"/></svg><span class="txt">Brands</span></button>
-    <button class="btn" data-act="owner" id="ownerBtn" aria-label="Owner"><svg class="i"><use href="#i-lock"/></svg><span class="txt">Owner</span></button>
-    <button class="btn gold" data-act="new"><svg class="i"><use href="#i-plus"/></svg><span class="txt">New post</span></button>
+    <button class="btn" data-act="approvals" id="apprBtn" hidden><svg class="i"><use href="#i-inbox"/></svg><span class="txt">To approve</span><span class="badge num" id="apprN">0</span></button>
+    <button class="btn" data-act="settings" id="setBtn" aria-label="Settings"><svg class="i"><use href="#i-sliders"/></svg><span class="txt">Settings</span></button>
+    <button class="btn gold" data-act="new"><svg class="i"><use href="#i-plus"/></svg><span class="txt">New<span class="lg"> post</span></span></button>
   </div>
 </header>
 <nav class="filters" id="filters" aria-label="Filters"></nav>
@@ -442,18 +470,25 @@ function demoApi() {
   const KEY = 'cc-demo-v1';
   let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
   db ||= seed();
+  db.members ||= ['Aina', 'Wei Ling', 'Designer'].map(name => ({ id: uid(), name }));
+  const pinOk = pin => { if (pin !== '1234') throw new Error('Wrong PIN'); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { throw new Error('Demo storage is full. Connect Supabase for real use.'); } };
   save();
   return {
     demo: true,
     brands: async () => structuredClone(db.brands),
-    async saveBrand(b) {
+    async saveBrand(b, pin) {
+      pinOk(pin);
       const old = db.brands.find(x => x.id === b.id);
       if (old) Object.assign(old, b); else db.brands.push(b = { ...b, id: uid(), created_at: new Date().toISOString() });
       save(); return structuredClone(old || b);
     },
-    async deleteBrand(id) { db.brands = db.brands.filter(b => b.id !== id); db.posts = db.posts.filter(p => p.brand_id !== id); save(); },
+    async deleteBrand(id, pin) { pinOk(pin); db.brands = db.brands.filter(b => b.id !== id); db.posts = db.posts.filter(p => p.brand_id !== id); save(); },
     posts: async (from, to) => structuredClone(db.posts.filter(p => p.post_date >= from && p.post_date <= to)),
+    pending: async () => structuredClone(db.posts.filter(p => p.status === 'pending')),
+    members: async () => structuredClone(db.members).sort((a, b) => a.name.localeCompare(b.name)),
+    async addMember(name, pin) { pinOk(pin); if (!db.members.some(m => m.name.toLowerCase() === name.toLowerCase())) db.members.push({ id: uid(), name }); save(); },
+    async removeMember(id, pin) { pinOk(pin); db.members = db.members.filter(m => m.id !== id); save(); },
     async savePost(p) {
       const old = db.posts.find(x => x.id === p.id);
       const n = guard(old, { ...old, ...p });
@@ -495,9 +530,13 @@ async function supaApi() {
   const clean = ({ id, created_at, updated_at, ...rest }) => rest;
   return {
     brands: () => q(sb.from('brands').select('*').order('created_at')),
-    saveBrand: b => q((b.id ? sb.from('brands').update(clean(b)).eq('id', b.id) : sb.from('brands').insert(clean(b))).select().single()),
-    deleteBrand: id => q(sb.from('brands').delete().eq('id', id)),
+    saveBrand: (b, pin) => q(sb.rpc('save_brand', { p_pin: pin, p_id: b.id || null, p_name: b.name, p_color: b.color, p_logo_url: b.logo_url || null })),
+    deleteBrand: (id, pin) => q(sb.rpc('delete_brand', { p_pin: pin, p_id: id })),
+    members: () => q(sb.from('team_members').select('*').order('name')),
+    addMember: (name, pin) => q(sb.rpc('add_member', { p_pin: pin, p_name: name })),
+    removeMember: (id, pin) => q(sb.rpc('remove_member', { p_pin: pin, p_id: id })),
     posts: (from, to) => q(sb.from('posts').select('*').gte('post_date', from).lte('post_date', to)),
+    pending: () => q(sb.from('posts').select('*').eq('status', 'pending')),
     savePost: p => q((p.id ? sb.from('posts').update(clean(p)).eq('id', p.id) : sb.from('posts').insert(clean(p))).select().single()),
     deletePost: id => q(sb.from('posts').delete().eq('id', id)),
     async upload(file) {
@@ -515,7 +554,7 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: ui.brands || [], platform: ui.platform || '', status: ui.status || '' },
-  brands: [], posts: [], pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
 const saveUi = () => localStorage.setItem('cc-ui', JSON.stringify({ view: state.view, ...state.f }));
 const brandOf = id => state.brands.find(b => b.id === id) || { name: 'Unknown brand', color: '#888888' };
@@ -536,12 +575,13 @@ const visible = () => state.posts
     && (!state.f.platform || p.platforms.includes(state.f.platform))
     && (!state.f.status || p.status === state.f.status))
   .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+const findPost = id => state.posts.find(p => p.id === id) || state.pendingAll.find(p => p.id === id);
 const byDate = list => list.reduce((m, p) => ((m[p.post_date] ||= []).push(p), m), {});
 
 async function load(anim) {
   try {
     const [a, b] = range();
-    [state.brands, state.posts] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b))]);
+    [state.brands, state.posts, state.members, state.pendingAll] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), api.members(), state.pin ? api.pending() : []]);
     state.f.brands = state.f.brands.filter(id => state.brands.some(b => b.id === id));
   } catch (e) { toast('Could not load: ' + errMsg(e), true); }
   render(anim);
@@ -564,13 +604,13 @@ function chip(p) {
     <span class="chip-t">${p.post_time ? `<b class="num">${esc(p.post_time)}</b>` : ''}${esc(p.caption)}</span>
     ${icon(STATUS_ICON[p.status], 'sm st-i')}</button>`;
 }
-function card(p, row) {
+function card(p, row, withDate) {
   const b = brandOf(p.brand_id);
   return `<button class="card ${row ? 'row' : ''}" data-open="${p.id}" style="${brandVars(b)}" aria-label="${esc(postLabel(p))}">
     ${p.media.length ? `<span class="media">${mediaEl(p.media[0])}${p.media.length > 1 ? `<span class="count">${icon('layers', 'sm')}${p.media.length}</span>` : ''}</span>` : ''}
     <span class="body">
       <span class="bname">${avatar(b, 20)}<span>${esc(b.name)}</span></span>
-      <span class="meta">${p.post_time ? `<span class="num">${esc(p.post_time)}</span> · ` : ''}${badges(p)}</span>
+      <span class="meta">${withDate ? `<span class="num">${esc(fmt(parse(p.post_date), { weekday:'short', day:'numeric', month:'short' }))}</span> · ` : ''}${p.post_time ? `<span class="num">${esc(p.post_time)}</span> · ` : ''}${badges(p)}</span>
       <span class="cap">${esc(p.caption)}</span>
       <span class="foot">${statusTag(p.status)}${p.assignee ? `<span class="who">${icon('user', 'sm')}${esc(p.assignee)}</span>` : ''}</span>
     </span></button>`;
@@ -624,12 +664,16 @@ function render(anim) {
   if (state.view === 'week') { const [a, b] = range(); label = `${fmt(a, { day:'numeric', month:'short' })} – ${fmt(b, { day:'numeric', month:'short', year:'numeric' })}`; }
   $('#label').textContent = label;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
-  const ob = $('#ownerBtn');
-  ob.innerHTML = icon(state.pin ? 'unlock' : 'lock') + `<span class="txt">${state.pin ? 'Owner' : 'Owner'}</span>`;
-  ob.classList.toggle('on', !!state.pin); ob.setAttribute('aria-label', state.pin ? 'Owner (unlocked)' : 'Owner');
+  const n = state.pendingAll.length, ab = $('#apprBtn');
+  ab.hidden = !state.pin; $('#apprN').textContent = n;
+  ab.setAttribute('aria-label', `To approve: ${n} post${n === 1 ? '' : 's'}`);
+  const inSet = state.page === 'settings';
+  document.body.classList.toggle('in-settings', inSet);
+  $('#setBtn').classList.toggle('on', inSet);
+  if (inSet) $('#label').textContent = 'Settings';
   renderFilters();
   const main = $('#main');
-  main.innerHTML = state.view === 'month' ? monthHTML() : state.view === 'week' ? weekHTML() : listHTML();
+  main.innerHTML = inSet ? settingsHTML() : state.view === 'month' ? monthHTML() : state.view === 'week' ? weekHTML() : listHTML();
   main.className = '';
   if (anim) { void main.offsetWidth; main.className = 'go-' + anim; }
   if (state.stamp) { main.querySelectorAll(`[data-open="${state.stamp}"]`).forEach(el => el.classList.add('stamp')); state.stamp = null; }
@@ -656,7 +700,7 @@ function closeDlg() {
 }
 dlg.addEventListener('cancel', e => { e.preventDefault(); closeDlg(); });
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) closeDlg(); });
-const head = t => `<div class="dhead"><h2>${t}</h2><button class="x" data-close aria-label="Close">${icon('x')}</button></div>`;
+const head = (t, extra = '') => `<div class="dhead"><h2>${t}</h2>${extra}<button class="x" data-close aria-label="Close">${icon('x')}</button></div>`;
 
 function openDay(k) {
   const ps = visible().filter(p => p.post_date === k);
@@ -667,16 +711,17 @@ function openDay(k) {
 
 // ----- post editor -----
 function openPost(src) {
-  if (!state.brands.length) { toast('Create a brand first'); return openBrands(); }
+  if (!state.brands.length) { closeDlg(); state.page = 'settings'; render('view'); return toast('Add a brand in Settings first', true); }
   const d = structuredClone(src.id ? src : {
     brand_id: state.f.brands[0] || state.brands[0].id, post_date: src.post_date || ymd(new Date()), post_time: '',
     platforms: [], caption: '', platform_captions: {}, media: [], hashtags: '', assignee: '', notes: '', status: 'draft', live_url: '' });
   const locked = d.status === 'approved' || d.status === 'posted';
   const perOn = Object.values(d.platform_captions || {}).some(v => v?.trim());
-  const opt = (k, dis) => `<option value="${k}" ${d.status === k ? 'selected' : ''} ${dis ? 'disabled' : ''}>${STATUS[k]}</option>`;
+  const names = state.members.map(m => m.name);
+  if (d.assignee && !names.includes(d.assignee)) names.push(d.assignee);
   const owner = !!state.pin;
 
-  openDlg(`${head(d.id ? 'Edit post' : 'New post')}
+  openDlg(`${head(d.id ? 'Edit post' : 'New post', d.id ? statusTag(d.status) : '')}
   <form class="dbody" id="pf" novalidate>
     ${d.review_note && d.status === 'draft' ? `<div class="banner fb">${icon('chat')}<span><b>Owner feedback:</b> ${esc(d.review_note)}</span></div>` : ''}
     ${owner && d.id && !locked ? `<div class="banner rev"><label for="f-review"><b>Review this post</b></label>
@@ -693,8 +738,8 @@ function openPost(src) {
         <div class="two">
           <div class="field"><label class="req" for="f-brand">Brand</label>
             <select class="inp" id="f-brand" name="brand_id">${state.brands.map(b => `<option value="${b.id}" ${b.id === d.brand_id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
-          <div class="field"><label for="f-status">Status</label>
-            <select class="inp" id="f-status" name="status">${opt('draft')}${opt('pending')}${opt('approved', d.status !== 'approved')}${opt('posted', !locked)}</select></div>
+          <div class="field"><label for="f-who">${icon('user', 'sm')}Assigned to</label>
+            <select class="inp" id="f-who" name="assignee"><option value="">Unassigned</option>${names.map(n => `<option ${n === d.assignee ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
         </div>
         <div class="two">
           <div class="field"><label class="req" for="f-date">Date</label><input class="inp num" type="date" id="f-date" name="post_date" value="${esc(d.post_date)}" required></div>
@@ -710,10 +755,7 @@ function openPost(src) {
         <div id="perwrap"></div>
         <div class="field"><div class="caprow"><label for="f-tags">${icon('hash', 'sm')}Hashtags</label><button type="button" class="mini" data-copy="hashtags">${icon('copy', 'sm')}Copy</button></div>
           <input class="inp" id="f-tags" name="hashtags" value="${esc(d.hashtags || '')}" placeholder="#brand #promo"></div>
-        <div class="two">
-          <div class="field"><label for="f-who">${icon('user', 'sm')}Assigned to</label><input class="inp" id="f-who" name="assignee" value="${esc(d.assignee || '')}" placeholder="Name"></div>
-          <div class="field" id="livewrap"><label for="f-live">${icon('link', 'sm')}Live post link</label><input class="inp" type="url" id="f-live" name="live_url" value="${esc(d.live_url || '')}" placeholder="https://…"></div>
-        </div>
+        ${locked ? `<div class="field"><label for="f-live">${icon('link', 'sm')}Live post link <span class="hint">(optional, once it is posted)</span></label><input class="inp" type="url" id="f-live" name="live_url" value="${esc(d.live_url || '')}" placeholder="https://…"></div>` : ''}
         <div class="field"><label for="f-notes">${icon('note', 'sm')}Notes</label><textarea class="inp" id="f-notes" name="notes" rows="2" style="min-height:64px">${esc(d.notes || '')}</textarea></div>
       </div>
     </div>
@@ -722,11 +764,13 @@ function openPost(src) {
     ${d.id ? `<button class="btn danger" data-del>${icon('trash')}Delete</button>` : ''}
     <span style="flex:1"></span>
     <button class="btn" data-close>Cancel</button>
-    <button class="btn primary" data-save>${icon('check')}Save</button>
+    ${locked ? `<button class="btn ${d.status === 'posted' ? 'primary' : ''}" data-save="save">${icon('check')}Save</button>
+      ${d.status === 'approved' ? `<button class="btn primary" data-save="posted">${icon('send')}Mark as posted</button>` : ''}`
+    : `<button class="btn" data-save="draft">${icon('pencil')}Save as draft</button>
+      <button class="btn primary" data-save="submit">${icon('send')}Submit for approval</button>`}
   </div>`);
 
   const form = $('#pf');
-  const live = () => { $('#livewrap').style.visibility = form.status.value === 'posted' ? 'visible' : 'hidden'; };
   const selected = () => [...form.querySelectorAll('[name=platforms]:checked')].map(i => i.value);
   const readPer = () => form.querySelectorAll('[data-pc]').forEach(t => (d.platform_captions[t.dataset.pc] = t.value));
   function renderPer() {
@@ -756,11 +800,10 @@ function openPost(src) {
   }
   $('#file').onchange = e => { upload(e.target.files); e.target.value = ''; };
   $('#mgrid').onclick = e => { const r = e.target.closest('[data-rm]'); if (r) { d.media.splice(+r.dataset.rm, 1); renderMedia(); $('#drop').focus(); } };
-  form.status.onchange = live;
   $('#perpf').onchange = renderPer;
   form.querySelectorAll('[name=platforms]').forEach(i => (i.onchange = () => { renderPer(); clearErr(); }));
   form.onsubmit = e => e.preventDefault();
-  renderMedia(); renderPer(); live();
+  renderMedia(); renderPer();
 
   function clearErr() {
     form.querySelectorAll('.err').forEach(e => e.remove());
@@ -784,11 +827,11 @@ function openPost(src) {
     if (e.target.closest('[data-del]') && confirm('Delete this post? This cannot be undone.')) {
       try { await api.deletePost(d.id); closeDlg(); toast('Post deleted'); load(); } catch (err) { toast(errMsg(err), true); }
     }
-    const rv = e.target.closest('[data-review]');
-    if (e.target.closest('[data-save]') || rv) save(rv?.dataset.review, e.target.closest('button'));
+    const rv = e.target.closest('[data-review]'), sv = e.target.closest('[data-save]');
+    if (sv || rv) save(rv?.dataset.review, sv?.dataset.save, e.target.closest('button'));
   };
 
-  async function save(decision, btn) {
+  async function save(decision, action, btn) {
     readPer(); clearErr();
     const nul = v => (v ?? '').trim() || null;
     const per = Object.fromEntries(Object.entries(d.platform_captions).filter(([k, v]) => $('#perpf').checked && v.trim() && selected().includes(k)));
@@ -796,7 +839,8 @@ function openPost(src) {
       ...d, brand_id: form.brand_id.value, post_date: form.post_date.value, post_time: nul(form.post_time.value),
       platforms: selected(), caption: form.caption.value.trim(), platform_captions: per, media: d.media,
       hashtags: nul(form.hashtags.value), assignee: nul(form.assignee.value), notes: nul(form.notes.value),
-      status: form.status.value, live_url: form.status.value === 'posted' ? nul(form.live_url.value) : null,
+      status: action === 'draft' ? 'draft' : action === 'submit' ? 'pending' : action === 'posted' ? 'posted' : d.status,
+      live_url: locked ? nul(form.live_url?.value) : null,
     };
     if (!out.post_date) return fieldErr(form.post_date, 'Pick a date.');
     if (!out.platforms.length) return fieldErr($('#f-pfs'), 'Pick at least one platform.');
@@ -808,36 +852,31 @@ function openPost(src) {
       if (decision) await api.review(saved.id, state.pin, decision, form.review_note?.value);
       closeDlg();
       toast(decision === 'approve' ? 'Approved' : decision ? 'Sent back to the team'
-        : (d.status === 'approved' || d.status === 'posted') && saved.status === 'pending' ? 'Saved. Sent back for approval because the content changed.' : 'Saved');
+        : locked && saved.status === 'pending' ? 'Saved. Sent back for approval because the content changed.'
+        : { draft: 'Saved as draft', submit: 'Submitted for approval', posted: 'Marked as posted' }[action] || 'Saved');
       if (decision === 'approve') state.stamp = saved.id;
       const moved = out.post_date && !visibleRange(out.post_date);
       if (moved) state.cursor = parse(out.post_date);
       load(moved ? 'view' : null);
     } catch (err) {
-      if (/pin/i.test(errMsg(err))) { state.pin = ''; localStorage.removeItem('cc-owner-pin'); render(); }
-      toast(errMsg(err), true); btn.disabled = false;
+      pinFail(err); toast(errMsg(err), true); btn.disabled = false;
     }
   }
 }
 const visibleRange = k => { const [a, b] = range(); return k >= ymd(a) && k <= ymd(b); };
 
-// ----- brands -----
-function openBrands(edit) {
+// ----- brand editor (opened from Settings) -----
+const pinFail = err => { if (/pin/i.test(errMsg(err))) { state.pin = ''; localStorage.removeItem('cc-owner-pin'); render(); } };
+function openBrand(edit) {
   const b = edit ? structuredClone(edit) : { name: '', color: SWATCHES[state.brands.length % SWATCHES.length], logo_url: null };
-  openDlg(`${head('Brands')}
-  <div class="dbody">
-    <div class="blist">${state.brands.map(x => `<div class="brow">${avatar(x, 34)}<span class="n">${esc(x.name)}</span>
-      <button class="btn" data-bedit="${x.id}">${icon('pencil', 'sm')}Edit</button><button class="btn danger" data-bdel="${x.id}" aria-label="Delete ${esc(x.name)}">${icon('trash', 'sm')}</button></div>`).join('')
-      || `<div class="empty">${icon('tag')}No brands yet. Create your first one below.</div>`}</div>
-    <form id="bf" style="border-top:1px solid var(--line);padding-top:16px">
-      <h3 style="margin:0 0 12px;font-size:14px">${b.id ? 'Edit brand' : 'New brand'}</h3>
-      <div class="field"><label class="req" for="b-name">Brand name</label><input class="inp" id="b-name" name="name" value="${esc(b.name)}" required></div>
-      <div class="field"><span class="lab" id="sw-l">Accent colour</span><div class="swatches" id="sw" role="group" aria-labelledby="sw-l"></div></div>
-      <div class="field"><span class="lab">Logo</span><div class="logo-ed" id="logo"></div><input type="file" id="bfile" accept="image/*" hidden></div>
-    </form>
-  </div>
-  <div class="dfoot">${b.id ? `<button class="btn" data-bnew>${icon('plus', 'sm')}New brand instead</button>` : ''}<span style="flex:1"></span>
-    <button class="btn" data-close>Done</button><button class="btn primary" data-bsave>${icon('check')}${b.id ? 'Save brand' : 'Add brand'}</button></div>`, true);
+  openDlg(`${head(b.id ? 'Edit brand' : 'New brand')}
+  <form class="dbody" id="bf">
+    <div class="field"><label class="req" for="b-name">Brand name</label><input class="inp" id="b-name" name="name" value="${esc(b.name)}" required></div>
+    <div class="field"><span class="lab" id="sw-l">Accent colour</span><div class="swatches" id="sw" role="group" aria-labelledby="sw-l"></div></div>
+    <div class="field"><span class="lab">Logo</span><div class="logo-ed" id="logo"></div><input type="file" id="bfile" accept="image/*" hidden></div>
+  </form>
+  <div class="dfoot"><span style="flex:1"></span><button class="btn" data-close>Cancel</button>
+    <button class="btn primary" data-bsave>${icon('check')}${b.id ? 'Save brand' : 'Add brand'}</button></div>`, true);
 
   const sw = () => { $('#sw').innerHTML = SWATCHES.map(c => `<button type="button" class="swb" style="background:${c}" data-sw="${c}" aria-pressed="${c === b.color}" aria-label="Colour ${c}"></button>`).join('')
     + `<input type="color" id="bcol" value="${esc(b.color)}" aria-label="Custom colour">`; $('#bcol').oninput = e => { b.color = e.target.value; logo(); }; };
@@ -845,7 +884,7 @@ function openBrands(edit) {
     <button type="button" class="btn" data-lup>${icon('upload', 'sm')}${b.logo_url ? 'Change logo' : 'Upload logo'}</button>${b.logo_url ? `<button type="button" class="btn" data-lrm>${icon('x', 'sm')}Remove</button>` : ''}`; };
   sw(); logo();
   $('#b-name').oninput = logo;
-  $('#bf').onsubmit = e => e.preventDefault();
+  $('#bf').onsubmit = e => { e.preventDefault(); dlg.querySelector('[data-bsave]').click(); };
   $('#bfile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { b.logo_url = await api.upload(await shrink(f, 512)); logo(); } catch (err) { toast('Upload failed: ' + errMsg(err), true); }
@@ -856,41 +895,91 @@ function openBrands(edit) {
     if (t.dataset.sw) { b.color = t.dataset.sw; sw(); logo(); }
     if (t.hasAttribute('data-lup')) $('#bfile').click();
     if (t.hasAttribute('data-lrm')) { b.logo_url = null; logo(); }
-    if (t.dataset.bedit) openBrands(state.brands.find(x => x.id === t.dataset.bedit));
-    if (t.hasAttribute('data-bnew')) openBrands();
-    if (t.dataset.bdel) {
-      const x = state.brands.find(y => y.id === t.dataset.bdel);
-      if (!confirm(`Delete "${x.name}"? ALL posts for this brand will be deleted too. This cannot be undone.`)) return;
-      try { await api.deleteBrand(x.id); await load(); openBrands(); toast('Brand deleted'); } catch (err) { toast(errMsg(err), true); }
-    }
     if (t.hasAttribute('data-bsave')) {
       const name = $('#b-name').value.trim();
       if (!name) { $('#b-name').setAttribute('aria-invalid', 'true'); $('#b-name').focus(); return toast('Brand name is required', true); }
       t.disabled = true;
-      try { await api.saveBrand({ ...b, name }); await load(); openBrands(); toast('Brand saved'); } catch (err) { toast(errMsg(err), true); t.disabled = false; }
+      try { await api.saveBrand({ ...b, name }, state.pin); closeDlg(); toast('Brand saved'); load(); }
+      catch (err) { pinFail(err); toast(errMsg(err), true); t.disabled = false; }
     }
   };
+  $('#b-name').focus();
 }
 
-// ----- owner -----
-function openOwner() {
-  if (state.pin) {
-    openDlg(`${head('Owner')}<div class="dbody"><div class="banner ok">${icon('unlock')}<span>You are unlocked as the owner on this device. Open any draft or pending post to approve it or send it back. You can also right-click a post and choose Approve.</span></div></div>
-      <div class="dfoot"><span style="flex:1"></span><button class="btn" data-lock>${icon('lock', 'sm')}Lock</button><button class="btn primary" data-close>Done</button></div>`, true);
-    dlg.querySelector('[data-lock]').onclick = () => { state.pin = ''; localStorage.removeItem('cc-owner-pin'); closeDlg(); render(); toast('Locked'); };
-    return;
-  }
-  openDlg(`${head('Owner unlock')}<form class="dbody" id="of"><div class="field"><label for="pin">${icon('lock', 'sm')}Approval PIN</label>
-      <input class="inp" id="pin" type="password" autocomplete="current-password" required></div>
-      <div class="hint">Only you approve posts. The team can view and edit, but cannot approve.</div></form>
-    <div class="dfoot"><span style="flex:1"></span><button class="btn" data-close>Cancel</button><button class="btn primary" form="of">${icon('unlock', 'sm')}Unlock</button></div>`, true);
-  $('#pin').focus();
-  $('#of').onsubmit = async e => {
+// ----- settings page (PIN) -----
+function settingsHTML() {
+  const back = `<button class="btn back" data-act="back">${icon('left')}Back to calendar</button>`;
+  if (!state.pin) return `<div class="settings">${back}
+    <form class="panel gate" id="gate"><h2>${icon('lock')}Settings are locked</h2>
+      <p class="hint">Enter the owner PIN to manage brands and team members. This also lets you approve posts on this device.</p>
+      <div class="field"><label for="pin">Owner PIN</label><input class="inp" id="pin" type="password" autocomplete="current-password" required></div>
+      <button class="btn primary">${icon('unlock')}Unlock</button></form></div>`;
+  return `<div class="settings">${back}
+    <section class="panel"><h2>${icon('tag')}Brands</h2><p class="hint">Each brand's logo and colour mark its posts on the calendar.</p>
+      <div class="blist">${state.brands.map(x => `<div class="brow">${avatar(x, 34)}<span class="n">${esc(x.name)}</span>
+        <button class="btn" data-bedit="${x.id}">${icon('pencil', 'sm')}Edit</button>
+        <button class="btn danger" data-bdel="${x.id}" aria-label="Delete ${esc(x.name)}">${icon('trash', 'sm')}</button></div>`).join('')
+        || '<p class="hint">No brands yet.</p>'}</div>
+      <button class="btn primary" data-act="add-brand">${icon('plus')}Add brand</button></section>
+    <section class="panel"><h2>${icon('users')}Team members</h2><p class="hint">These names appear in the "Assigned to" list on every post.</p>
+      <div class="members">${state.members.map(m => `<span class="member">${esc(m.name)}<button data-mdel="${m.id}" aria-label="Remove ${esc(m.name)}">${icon('x', 'sm')}</button></span>`).join('')
+        || '<span class="hint">No team members yet.</span>'}</div>
+      <form class="addrow" id="addm"><label class="sr" for="mname">New team member name</label>
+        <input class="inp" id="mname" placeholder="Name" autocomplete="off" maxlength="60" required><button class="btn">${icon('plus')}Add</button></form></section>
+    <section class="panel"><h2>${icon('unlock')}This device</h2>
+      <p class="hint">Unlocked: you can approve posts and change settings on this device. Lock it if other people use this computer. To change the PIN, see the README.</p>
+      <button class="btn" data-act="lock">${icon('lock')}Lock this device</button></section></div>`;
+}
+async function settingsAction(t) {
+  const ds = t.dataset;
+  try {
+    if (ds.bedit) return openBrand(state.brands.find(x => x.id === ds.bedit));
+    if (ds.bdel) {
+      const x = state.brands.find(y => y.id === ds.bdel);
+      if (!confirm(`Delete "${x.name}"? ALL posts for this brand will be deleted too. This cannot be undone.`)) return;
+      await api.deleteBrand(x.id, state.pin); toast('Brand deleted'); load();
+    }
+    if (ds.mdel) {
+      const m = state.members.find(y => y.id === ds.mdel);
+      await api.removeMember(m.id, state.pin); toast(`Removed ${m.name}`); await load(); $('#mname')?.focus();
+    }
+  } catch (err) { pinFail(err); toast(errMsg(err), true); }
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'gate') {
     e.preventDefault(); const pin = $('#pin').value;
     try {
       if (!(await api.checkPin(pin))) { $('#pin').setAttribute('aria-invalid', 'true'); $('#pin').select(); return toast('Wrong PIN', true); }
-      state.pin = pin; localStorage.setItem('cc-owner-pin', pin); closeDlg(); render(); toast('Unlocked as owner');
+      state.pin = pin; localStorage.setItem('cc-owner-pin', pin); toast('Unlocked'); load('view');
     } catch (err) { toast(errMsg(err), true); }
+  }
+  if (e.target.id === 'addm') {
+    e.preventDefault(); const name = $('#mname').value.trim(); if (!name) return;
+    try { await api.addMember(name, state.pin); toast(`Added ${name}`); await load(); $('#mname').focus(); }
+    catch (err) { pinFail(err); toast(errMsg(err), true); }
+  }
+});
+
+// ----- approvals queue (owner) -----
+function openApprovals() {
+  const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
+  const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+  openDlg(`${head('To approve')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Click a post to read it in full or send it back with feedback.</p>
+    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms">${card(p, true, true)}
+      <button class="btn approve" data-approve="${p.id}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
+  dlg.querySelector('.dlg').onclick = async e => {
+    const a = e.target.closest('[data-approve]'); if (!a) return;
+    const id = a.dataset.approve; a.disabled = true;
+    try {
+      await api.review(id, state.pin, 'approve');
+      const row = a.closest('.appr'); row.querySelector('.card').classList.add('stamp');
+      a.innerHTML = icon('check') + 'Approved';
+      state.pendingAll = state.pendingAll.filter(p => p.id !== id); state.stamp = id; load();
+      setTimeout(() => {
+        row.classList.add('gone');
+        setTimeout(() => { row.remove(); if (!$('#apprList .appr')) $('#apprList').innerHTML = empty; }, 260);
+      }, reduced() ? 300 : 900);
+    } catch (err) { pinFail(err); toast(errMsg(err), true); a.disabled = false; }
   };
 }
 
@@ -911,7 +1000,7 @@ function closeMenu(refocus) { if (ctx.hidden) return; ctx.hidden = true; if (ref
 function menuFor(target, x, y) {
   const host = target.closest('[data-day]'); if (!host) return false;
   const k = host.dataset.day, n = visible().filter(p => p.post_date === k).length;
-  const pid = target.closest('[data-open]')?.dataset.open, p = pid && state.posts.find(q => q.id === pid);
+  const pid = target.closest('[data-open]')?.dataset.open, p = pid && findPost(pid);
   const items = [];
   if (p) {
     items.push({ icon: 'eye', label: 'Open post', run: () => openPost(p) });
@@ -946,10 +1035,11 @@ addEventListener('resize', () => closeMenu());
 document.addEventListener('click', e => {
   if (dlg.contains(e.target) && !e.target.closest('[data-open],[data-new],[data-act]')) return;
   if (ctx.contains(e.target)) return;
-  const t = e.target.closest('[data-open],[data-new],[data-dayopen],[data-brandf],[data-view],[data-nav],[data-act],[data-day]');
+  const t = e.target.closest('[data-open],[data-new],[data-dayopen],[data-brandf],[data-view],[data-nav],[data-act],[data-day],[data-bedit],[data-bdel],[data-mdel]');
   if (!t) return;
   const ds = t.dataset;
-  if (ds.open) openPost(state.posts.find(p => p.id === ds.open));
+  if (ds.open) openPost(findPost(ds.open));
+  else if (ds.bedit || ds.bdel || ds.mdel) settingsAction(t);
   else if (ds.new) openPost({ post_date: ds.new });
   else if (ds.dayopen) openDay(ds.dayopen);
   else if (ds.day) { if (isPhone() && t.classList.contains('cell')) openDay(ds.day); }
@@ -961,8 +1051,11 @@ document.addEventListener('click', e => {
   }
   else if (ds.brandf) { const f = state.f.brands, i = f.indexOf(ds.brandf); i < 0 ? f.push(ds.brandf) : f.splice(i, 1); saveUi(); render(); }
   else if (ds.act === 'new') openPost({});
-  else if (ds.act === 'brands') openBrands();
-  else if (ds.act === 'owner') openOwner();
+  else if (ds.act === 'settings') { if (state.page !== 'settings') { state.page = 'settings'; render('view'); $('#pin')?.focus(); } }
+  else if (ds.act === 'back') { state.page = null; render('view'); }
+  else if (ds.act === 'approvals') openApprovals();
+  else if (ds.act === 'add-brand') openBrand();
+  else if (ds.act === 'lock') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); state.page = null; state.pendingAll = []; render('view'); toast('Locked on this device'); }
   else if (ds.act === 'pending') { state.f.status = state.f.status === 'pending' ? '' : 'pending'; saveUi(); render(); }
 });
 document.addEventListener('keydown', e => {
@@ -976,7 +1069,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'fPlatform') { state.f.platform = e.target.value; saveUi(); render(); }
   if (e.target.id === 'fStatus') { state.f.status = e.target.value; saveUi(); render(); }
 });
-window.addEventListener('focus', () => { if (!dlg.open && ctx.hidden) load(); }); // pick up team changes
+window.addEventListener('focus', () => { if (!dlg.open && ctx.hidden && state.page !== 'settings') load(); }); // pick up team changes
 
 // ---------- start ----------
 try { api = cfg.supabaseUrl && cfg.supabaseAnonKey ? await supaApi() : demoApi(); }
@@ -984,7 +1077,7 @@ catch (e) { toast('Could not connect to Supabase: ' + errMsg(e), true); api = de
 $('#demo').hidden = !api.demo;
 if (api.demo && state.pin && state.pin !== '1234') state.pin = '';
 await load();
-if (!state.brands.length) openBrands();
+if (!state.brands.length) { state.page = 'settings'; render(); toast('Add your first brand in Settings'); }
 </script>
 </body>
 </html>
