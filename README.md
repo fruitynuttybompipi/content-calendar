@@ -32,6 +32,10 @@ update private.settings set pin_hash = extensions.crypt('NEW-PIN', extensions.ge
   The database enforces this rule, so the team cannot approve a post even by going around the page.
 - **Editing an approved post:** if someone changes the caption, visuals, platforms, brand or hashtags, the post goes back to Pending approval.
 - **Copy buttons:** copy the caption together with the hashtags, ready to paste into each platform.
+- **Right-click** a day to add a post on that date. Right-click a post to open it, copy its caption, or approve it (owner only).
+  With the keyboard, press Shift+F10 or the Menu key on a focused day or post.
+- **Images** are resized to at most 1600px before upload, to keep the calendar fast. Videos upload as they are.
+- **Dark mode** follows the device's light or dark setting.
 - **Right-click a day** (or long-press it on a phone) to add a post on that date.
 - **Large photos** are resized to 2400px on the long side before upload. Videos are uploaded as they are.
 
