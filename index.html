@@ -857,7 +857,7 @@ function openPost(src) {
   if (!state.brands.length) { closeDlg(); state.page = 'settings'; render('view'); return toast('Add a brand in Settings first', true); }
   const d = structuredClone(src.id ? src : {
     brand_id: state.f.brands[0] || state.brands[0].id, post_date: src.post_date || ymd(new Date()), post_time: '',
-    platforms: [], caption: '', platform_captions: {}, media: [], hashtags: '', assignee: '', notes: '', status: 'draft', live_url: '' });
+    platforms: [], caption: '', platform_captions: {}, media: [], hashtags: '', assignee: state.me?.name || '', notes: '', status: 'draft', live_url: '' });
   const locked = d.status === 'approved' || d.status === 'posted';
   const perOn = Object.values(d.platform_captions || {}).some(v => v?.trim());
   const names = state.members.map(m => m.name);
