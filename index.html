@@ -294,6 +294,9 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
 .dhead .st{margin-right:2px}
 .bar .btn .badge{background:var(--gold);color:var(--on-gold);border-radius:999px;min-width:22px;padding:1px 6px;font-size:12px;font-weight:750;text-align:center}
 
+body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{display:none}
+@media (hover:none){.add{opacity:1;transform:none}}
+
 /* ---------- phone ---------- */
 @media (max-width:720px){
   .bar{padding:10px 12px;gap:8px}
@@ -328,7 +331,13 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
   .dbody{flex:1}
   .pform{grid-template-columns:1fr}
   .mgrid{grid-template-columns:repeat(3,1fr)}
-  .mini{min-height:36px}
+  .mini{min-height:44px}
+  .inp,.pft span,.check{min-height:44px}
+  .x,.member button{width:44px;height:44px}
+  .brow .btn{min-width:44px}
+  .filters.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+  .filters.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px);mask-image:linear-gradient(to right,transparent,#000 48px)}
+  .filters.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
   .appr{flex-direction:column;align-items:stretch}
   .settings{padding-top:12px}
 }
@@ -395,6 +404,7 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
 <dialog id="dlg"></dialog>
 <div id="ctx" role="menu" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="sr-alert" class="sr" role="alert"></div>
 
 <script src="config.js?v=2"></script>
 <script type="module">
@@ -429,6 +439,8 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastT;
 function toast(msg, err) {
   const t = $('#toast'); t.innerHTML = icon(err ? 'alert' : 'check') + esc(msg); t.className = 'show' + (err ? ' err' : '');
+  t.setAttribute('aria-hidden', err ? 'true' : 'false'); // errors are announced once, assertively, below
+  if (err) { const a = $('#sr-alert'); a.textContent = ''; setTimeout(() => (a.textContent = msg), 50); }
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), err ? 5000 : 2600);
 }
 // White or ink text, whichever reads better on a brand colour.
@@ -579,6 +591,7 @@ const findPost = id => state.posts.find(p => p.id === id) || state.pendingAll.fi
 const byDate = list => list.reduce((m, p) => ((m[p.post_date] ||= []).push(p), m), {});
 
 async function load(anim) {
+  if (!api) return;
   try {
     const [a, b] = range();
     [state.brands, state.posts, state.members, state.pendingAll] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), api.members(), state.pin ? api.pending() : []]);
@@ -594,7 +607,7 @@ const badges = p => PLATFORMS.filter(x => p.platforms.includes(x.id)).map(x => `
 const statusTag = s => `<span class="st s-${s}">${icon(STATUS_ICON[s], 'sm')}${STATUS[s]}</span>`;
 const mediaEl = (m, cls = '') => !m || !safeUrl(m.url) ? '' : m.type === 'video'
   ? `<video class="${cls}" src="${esc(m.url)}#t=0.1" muted playsinline preload="metadata"></video>`
-  : `<img class="${cls}" src="${esc(m.url)}" alt="" loading="lazy" decoding="async">`;
+  : `<img class="${cls}" src="${esc(safeUrl(m.thumb) || m.url)}" alt="" loading="lazy" decoding="async">`;
 const postLabel = p => `${brandOf(p.brand_id).name}, ${STATUS[p.status]}${p.post_time ? ', ' + p.post_time : ''}, ${PLATFORMS.filter(x => p.platforms.includes(x.id)).map(x => x.label).join(', ')}: ${p.caption.slice(0, 80)}`;
 
 function chip(p) {
@@ -671,13 +684,21 @@ function render(anim) {
   document.body.classList.toggle('in-settings', inSet);
   $('#setBtn').classList.toggle('on', inSet);
   if (inSet) $('#label').textContent = 'Settings';
-  renderFilters();
+  renderFilters(); filterFade();
   const main = $('#main');
   main.innerHTML = inSet ? settingsHTML() : state.view === 'month' ? monthHTML() : state.view === 'week' ? weekHTML() : listHTML();
   main.className = '';
   if (anim) { void main.offsetWidth; main.className = 'go-' + anim; }
   if (state.stamp) { main.querySelectorAll(`[data-open="${state.stamp}"]`).forEach(el => el.classList.add('stamp')); state.stamp = null; }
 }
+
+function filterFade() {
+  const f = $('#filters');
+  f.classList.toggle('fade-l', f.scrollLeft > 4);
+  f.classList.toggle('fade-r', f.scrollLeft + f.clientWidth < f.scrollWidth - 4);
+}
+$('#filters').addEventListener('scroll', filterFade, { passive: true });
+addEventListener('resize', filterFade);
 
 // ---------- dialogs ----------
 const dlg = $('#dlg');
@@ -687,6 +708,8 @@ document.addEventListener('keydown', () => { lastPt = null; }, true);
 function openDlg(html, narrow) {
   dlg.classList.remove('closing'); dlg.classList.toggle('narrow', !!narrow);
   dlg.innerHTML = `<div class="dlg">${html}</div>`;
+  const h = dlg.querySelector('.dhead h2'); if (h) h.id = 'dlg-title';
+  if (h) dlg.setAttribute('aria-labelledby', 'dlg-title'); else dlg.removeAttribute('aria-labelledby');
   if (!dlg.open) dlg.showModal();
   const box = dlg.firstElementChild, r = box.getBoundingClientRect();
   if (lastPt && !isPhone()) { box.style.setProperty('--ox', `${lastPt.x - r.left}px`); box.style.setProperty('--oy', `${lastPt.y - r.top}px`); }
@@ -794,7 +817,13 @@ function openPost(src) {
     files = [...files].filter(f => /^(image|video)\//.test(f.type));
     if (!files.length) return;
     const drop = $('#drop'); drop.disabled = true; drop.innerHTML = `${icon('upload')}Uploading ${files.length}…`;
-    try { for (const f of files) d.media.push({ url: await api.upload(await shrink(f)), type: f.type.startsWith('video') ? 'video' : 'image' }); }
+    try {
+      for (const f of files) {
+        if (f.type.startsWith('video')) { d.media.push({ url: await api.upload(f), type: 'video' }); continue; }
+        const url = await api.upload(await shrink(f)), small = await shrink(f, 480);
+        d.media.push({ url, thumb: small === f ? url : await api.upload(small).catch(() => url), type: 'image' });
+      }
+    }
     catch (e) { toast('Upload failed: ' + errMsg(e), true); }
     renderMedia(); $('#drop').focus();
   }
@@ -966,7 +995,7 @@ function openApprovals() {
   const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   openDlg(`${head('To approve')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Click a post to read it in full or send it back with feedback.</p>
     <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms">${card(p, true, true)}
-      <button class="btn approve" data-approve="${p.id}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
+      <button class="btn approve" data-approve="${p.id}" aria-label="Approve: ${esc(brandOf(p.brand_id).name)}, ${esc(longDay(p.post_date))}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
   dlg.querySelector('.dlg').onclick = async e => {
     const a = e.target.closest('[data-approve]'); if (!a) return;
     const id = a.dataset.approve; a.disabled = true;
@@ -1055,6 +1084,7 @@ document.addEventListener('click', e => {
   else if (ds.act === 'back') { state.page = null; render('view'); }
   else if (ds.act === 'approvals') openApprovals();
   else if (ds.act === 'add-brand') openBrand();
+  else if (ds.act === 'retry') location.reload();
   else if (ds.act === 'lock') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); state.page = null; state.pendingAll = []; render('view'); toast('Locked on this device'); }
   else if (ds.act === 'pending') { state.f.status = state.f.status === 'pending' ? '' : 'pending'; saveUi(); render(); }
 });
@@ -1072,12 +1102,24 @@ document.addEventListener('change', e => {
 window.addEventListener('focus', () => { if (!dlg.open && ctx.hidden && state.page !== 'settings') load(); }); // pick up team changes
 
 // ---------- start ----------
-try { api = cfg.supabaseUrl && cfg.supabaseAnonKey ? await supaApi() : demoApi(); }
-catch (e) { toast('Could not connect to Supabase: ' + errMsg(e), true); api = demoApi(); }
+// Never fall back to demo mode when a database is configured: posts would only be saved in this browser.
+function offline(e) {
+  document.body.classList.add('offline'); $('#label').textContent = 'Offline';
+  $('#main').innerHTML = `<div class="settings"><div class="panel gate" role="alert"><h2>${icon('alert')}Can't reach the database</h2>
+    <p class="hint">Check your internet connection, then try again. Nothing was saved in this browser.</p>
+    <p class="hint">Details: ${esc(errMsg(e))}</p>
+    <button class="btn primary" data-act="retry">${icon('undo')}Try again</button></div></div>`;
+}
+let started = false;
+if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+  try { api = await supaApi(); await api.brands(); started = true; } catch (e) { offline(e); }
+} else { api = demoApi(); started = true; }
+if (started) {
 $('#demo').hidden = !api.demo;
 if (state.pin && !(await api.checkPin(state.pin).catch(() => false))) { state.pin = ''; localStorage.removeItem('cc-owner-pin'); } // drop a stale or demo PIN
 await load();
 if (!state.brands.length) { state.page = 'settings'; render(); toast('Add your first brand in Settings'); }
+}
 </script>
 </body>
 </html>
