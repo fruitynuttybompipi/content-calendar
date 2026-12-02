@@ -349,6 +349,14 @@ body.viewer [data-new],body.viewer [data-act=new],body.viewer #setBtn,body.viewe
 .viewnote{background:color-mix(in oklab,var(--accent) 10%,var(--surface));color:var(--ink);padding:8px 20px;font-size:13px;text-align:center}
 .viewnote button{border:0;background:none;color:var(--accent);font-weight:700;text-decoration:underline;padding:4px}
 
+.vbadge{display:inline-flex;color:var(--accent);margin-right:2px}
+.meter{margin-bottom:12px}
+.mtop{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:6px}
+.mtop span{color:var(--muted)}
+.mbar{height:10px;border-radius:999px;background:var(--canvas);overflow:hidden;border:1px solid var(--line)}
+.mbar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .6s var(--ease)}
+.mbar.mid i{background:var(--s-pending)}.mbar.hi i{background:var(--danger)}
+
 /* ---------- phone ---------- */
 @media (max-width:720px){
   .bar{grid-template-columns:1fr auto;grid-template-areas:"label actions" "nav seg";padding:12px 12px 10px;gap:10px 8px;position:sticky;top:0;z-index:10}
@@ -486,7 +494,8 @@ const PLATFORMS = [
 const STATUS = { draft:'Draft', pending:'Pending approval', approved:'Approved', posted:'Posted' };
 const STATUS_ICON = { draft:'pencil', pending:'clock', approved:'check', posted:'send' };
 const SWATCHES = ['#e4572e','#f2a541','#2f9e6b','#2e86ab','#4766e8','#7b4fd6','#d6457a','#1c1b19'];
-const CONTENT_FIELDS = ['caption','platform_captions','media','platforms','brand_id','hashtags'];
+const CONTENT_FIELDS = ['caption','platform_captions','media','platforms','brand_id','hashtags','video_url'];
+const FREE = { files: 1e9, db: 0.5e9 }; // Supabase free plan limits
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -576,6 +585,10 @@ function demoApi() {
       if (old) Object.assign(old, b); else db.brands.push(b = { ...b, id: uid(), created_at: new Date().toISOString() });
       save(); return structuredClone(old || b);
     },
+    async usage() {
+      const files = [...db.posts.flatMap(p => p.media), ...db.brands.filter(b => b.logo_url).map(b => ({ url: b.logo_url }))];
+      return { files_bytes: files.reduce((n, m) => n + (m.url?.length || 0) * .75 + (m.thumb && m.thumb !== m.url ? m.thumb.length * .75 : 0), 0), files_count: files.length, db_bytes: JSON.stringify(db).length };
+    },
     async deleteBrand(id) { pinOk(); db.brands = db.brands.filter(b => b.id !== id); db.posts = db.posts.filter(p => p.brand_id !== id); save(); },
     posts: async (from, to) => structuredClone(db.posts.filter(p => p.post_date >= from && p.post_date <= to)),
     pending: async () => structuredClone(db.posts.filter(p => p.status === 'pending')),
@@ -641,6 +654,7 @@ async function supaApi() {
       return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
     },
     review: (id, decision, note) => q(sb.from('posts').update({ status: decision === 'approve' ? 'approved' : 'draft', review_note: note?.trim() || null }).eq('id', id).select().single()),
+    usage: () => q(sb.rpc('storage_usage')),
     async me() { const { data } = await sb.auth.getSession(); return data.session ? q(sb.rpc('whoami')) : null; },
     signIn: () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }),
     signOut: () => sb.auth.signOut(),
@@ -711,7 +725,7 @@ function card(p, row, withDate) {
     ${p.media.length ? `<span class="media">${mediaEl(p.media[0])}${p.media.length > 1 ? `<span class="count">${icon('layers', 'sm')}${p.media.length}</span>` : ''}</span>` : ''}
     <span class="body">
       <span class="bname">${avatar(b, 20)}<span>${esc(b.name)}</span></span>
-      <span class="meta">${withDate ? `<span class="num">${esc(fmt(parse(p.post_date), { weekday:'short', day:'numeric', month:'short' }))}</span> · ` : ''}${p.post_time ? `<span class="num">${esc(p.post_time)}</span> · ` : ''}${badges(p)}</span>
+      <span class="meta">${p.video_url ? `<span class="vbadge" title="Has a video link">${icon('video', 'sm')}</span>` : ''}${withDate ? `<span class="num">${esc(fmt(parse(p.post_date), { weekday:'short', day:'numeric', month:'short' }))}</span> · ` : ''}${p.post_time ? `<span class="num">${esc(p.post_time)}</span> · ` : ''}${badges(p)}</span>
       <span class="cap">${esc(p.caption)}</span>
       <span class="foot">${statusTag(p.status)}${p.assignee ? `<span class="who">${icon('user', 'sm')}${esc(p.assignee)}</span>` : ''}</span>
     </span></button>`;
@@ -793,6 +807,7 @@ function render(anim) {
   // tablet week view scrolls sideways: start at today's column
   const wk = main.querySelector('.week'), td = wk?.querySelector('.wcol.today');
   if (wk && td && wk.scrollWidth > wk.clientWidth) wk.scrollLeft = td.offsetLeft - wk.offsetLeft;
+  if (state.page === 'settings') showUsage();
   if (state.stamp) { main.querySelectorAll(`[data-open="${state.stamp}"]`).forEach(el => el.classList.add('stamp')); state.stamp = null; }
 }
 
@@ -861,6 +876,9 @@ function openPost(src) {
         <div class="lab" style="margin-bottom:7px">${icon('image', 'sm')}Visuals <span class="hint">(optional, images or video)</span></div>
         <div class="mgrid" id="mgrid"></div>
         <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+        <div class="field" style="margin-top:14px"><label for="f-video">${icon('video', 'sm')}Video link <span class="hint">(Google Drive, YouTube…)</span></label>
+          <input class="inp" type="url" id="f-video" name="video_url" value="${esc(d.video_url || '')}" placeholder="https://drive.google.com/…">
+          <span class="hint">For videos, paste a link here instead of uploading. It saves storage space.</span></div>
       </div>
       <div>
         <div class="two">
@@ -982,7 +1000,7 @@ function openPost(src) {
     const out = {
       ...d, brand_id: form.brand_id.value, post_date: form.post_date.value, post_time: nul(form.post_time.value),
       platforms: selected(), caption: form.caption.value.trim(), platform_captions: per, media: d.media,
-      hashtags: nul(form.hashtags.value), assignee: nul(form.assignee.value), notes: nul(form.notes.value),
+      video_url: nul(form.video_url.value), hashtags: nul(form.hashtags.value), assignee: nul(form.assignee.value), notes: nul(form.notes.value),
       status: action === 'draft' ? 'draft' : action === 'submit' ? 'pending' : action === 'posted' ? 'posted' : d.status,
       live_url: locked ? nul(form.live_url?.value) : null,
     };
@@ -990,6 +1008,7 @@ function openPost(src) {
     if (!out.platforms.length) return fieldErr($('#f-pfs'), 'Pick at least one platform.');
     if (!out.caption) return fieldErr(form.caption, 'Write a caption. It is required.');
     if (out.live_url && !/^https?:\/\//i.test(out.live_url)) return fieldErr(form.live_url, 'Paste the full link, starting with https://');
+    if (out.video_url && !/^https?:\/\//i.test(out.video_url)) return fieldErr(form.video_url, 'Paste the full video link, starting with https://');
     btn.disabled = true;
     try {
       const saved = await api.savePost(out);
@@ -1023,6 +1042,7 @@ function openView(p) {
       <p class="vmeta">${icon('cal', 'sm')}<span class="num">${esc(longDay(p.post_date))}${p.post_time ? ', ' + esc(p.post_time) : ''}</span> · ${badges(p)}</p>
       ${blocks.map(([label, t], i) => `<div class="field"><div class="caprow"><span class="lab">${esc(label)}</span><button type="button" class="mini" data-vcopy="${i}">${icon('copy', 'sm')}Copy</button></div><p class="vtext">${esc(t)}</p></div>`).join('')}
       <dl class="vlist">
+        ${row('Video', safeUrl(p.video_url) ? `<a href="${esc(p.video_url)}" target="_blank" rel="noopener">Open video</a>` : '')}
         ${row('Hashtags', esc(p.hashtags))}${row('Assigned to', esc(p.assignee))}${row('Notes', esc(p.notes))}
         ${row('Feedback', esc(p.review_note))}
         ${row('Live post', safeUrl(p.live_url) ? `<a href="${esc(p.live_url)}" target="_blank" rel="noopener">${esc(p.live_url)}</a>` : '')}
@@ -1112,7 +1132,23 @@ function settingsHTML() {
         <input class="inp" id="memail" type="email" placeholder="name@company.com" autocomplete="off" ${api.demo ? '' : 'required'}>
         <button class="btn">${icon('plus')}Add</button></form>
       <p class="hint" style="margin:8px 0 0">To give an existing name an email, add it again with the same name.</p></section>
+    <section class="panel"><h2>${icon('layers')}Storage</h2>
+      <p class="hint">Space used on the free plan. Downloads (5 GB a month) are shown in Supabase under Organization › Usage.</p>
+      <div id="usage"><p class="hint">Checking…</p></div></section>
     ${account}</div>`;
+}
+const size2 = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(0, Math.round(n / 1e3)) + ' KB';
+async function showUsage() {
+  const box = $('#usage'); if (!box) return;
+  try {
+    const u = await api.usage(); if (!u) return box.remove();
+    const bar = (label, used, max, extra) => { const pct = Math.min(100, used / max * 100), lvl = pct >= 90 ? 'hi' : pct >= 75 ? 'mid' : '';
+      return `<div class="meter"><div class="mtop"><b>${label}</b><span class="num">${size2(used)} of ${size2(max)}${extra}</span></div>
+        <div class="mbar ${lvl}" role="img" aria-label="${label}: ${Math.round(pct)}% used"><i style="width:${Math.max(pct, 1)}%"></i></div></div>`; };
+    const pct = u.files_bytes / FREE.files;
+    box.innerHTML = bar('Photos and videos', u.files_bytes, FREE.files, ` · ${u.files_count} files`) + bar('Database', u.db_bytes, FREE.db, '')
+      + (pct >= .75 ? `<p class="hint" style="color:var(--danger)">${icon('alert', 'sm')} Storage is getting full. Use video links instead of uploads, or remove visuals from old posts.</p>` : '');
+  } catch (e) { box.innerHTML = `<p class="hint">Could not check storage: ${esc(errMsg(e))}</p>`; }
 }
 async function settingsAction(t) {
   const ds = t.dataset;

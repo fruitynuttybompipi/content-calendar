@@ -31,6 +31,8 @@ While `config.js` is empty, the app runs in demo mode: data is saved only in tha
 - **Editing an approved post** (caption, visuals, platforms, brand or hashtags) sends it back to Pending approval, unless the owner makes the edit.
 - **Right-click** a day to add a post. Right-click a post to open it, copy its caption, or approve it (owner only). Shift+F10 works from the keyboard.
 - **Photos are compressed before upload** to at most 1600px, plus a 480px thumbnail. Videos upload as they are, up to 50 MB.
+- **Video links:** paste a Google Drive or YouTube link in the post instead of uploading big videos, to save storage.
+- **Storage meter:** Settings shows how much of the free plan's file space (1 GB) and database (0.5 GB) is used. It turns amber at 75% and red at 90%.
 - **Dark mode** follows the device setting.
 
 **Updating:** after pulling a new `schema.sql`, run it again in the SQL Editor with your company lines edited. It keeps your posts, brands and team.
