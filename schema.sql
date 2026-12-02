@@ -147,6 +147,12 @@ create policy "owner writes" on public.team_members for all to authenticated usi
 create policy "members" on public.posts for all to authenticated using (public.is_member()) with check (public.is_member());
 
 revoke all on public.posts, public.brands, public.team_members from anon;
+-- Public view: anyone with the link can see approved and posted posts (read-only), and brands.
+drop policy if exists "public read approved" on public.posts;
+drop policy if exists "public read" on public.brands;
+create policy "public read approved" on public.posts for select to anon, authenticated using (status in ('approved','posted'));
+create policy "public read" on public.brands for select to anon, authenticated using (true);
+grant select on public.posts, public.brands to anon;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.posts, public.brands, public.team_members to authenticated;
 revoke execute on function public.is_member(), public.is_owner(), public.whoami() from public, anon;

@@ -22,7 +22,8 @@ While `config.js` is empty, the app runs in demo mode: data is saved only in tha
 6. **GitHub Pages:** in the repo, open Settings > Pages and deploy from `main`, `/ (root)`.
 
 ## How it works
-- **Sign in:** only people on the **Team members** list in Settings, using your company email domain, can sign in. Anyone else sees "You don't have access yet".
+- **Public view:** anyone with the link can see **approved and posted** posts, read-only, with all their details. Drafts and pending posts stay private. Search engines are asked not to list the site.
+- **Team sign in:** only people on the **Team members** list in Settings, using your company email domain, can edit. Anyone else gets the public view.
 - **Team:** creates posts, then clicks **Save as draft** or **Submit for approval**. After approval they can **Mark as posted** and add the live link.
 - **Owner:** sees **To approve** at the top and clicks **Approve**, or opens a post to send it back with feedback.
   The owner also manages brands and team members in **Settings**. The database enforces all of this.

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
 <title>Content Calendar</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='4' width='28' height='26' rx='7' fill='%232c2f7a'/%3E%3Crect x='7' y='13' width='6' height='5' rx='1.5' fill='%23fff'/%3E%3Crect x='15' y='13' width='6' height='5' rx='1.5' fill='%23ffb547'/%3E%3Crect x='7' y='20' width='6' height='5' rx='1.5' fill='%23fff' opacity='.6'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -340,6 +341,14 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
 .signin .logo .i{width:30px;height:30px}
 .signin .btn{margin-top:8px;min-height:48px;padding:10px 22px}
 
+body.viewer [data-new],body.viewer [data-act=new],body.viewer #setBtn,body.viewer .pend{display:none!important}
+.vtext{margin:0;white-space:pre-wrap;line-height:1.55;font-size:14px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.vmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px;color:var(--muted);font-weight:550}
+.vlist{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:4px 0 0}
+.vlist dt{color:var(--muted);font-weight:650}.vlist dd{margin:0;overflow-wrap:anywhere}
+.viewnote{background:color-mix(in oklab,var(--accent) 10%,var(--surface));color:var(--ink);padding:8px 20px;font-size:13px;text-align:center}
+.viewnote button{border:0;background:none;color:var(--accent);font-weight:700;text-decoration:underline;padding:4px}
+
 /* ---------- phone ---------- */
 @media (max-width:720px){
   .bar{grid-template-columns:1fr auto;grid-template-areas:"label actions" "nav seg";padding:12px 12px 10px;gap:10px 8px;position:sticky;top:0;z-index:10}
@@ -435,6 +444,7 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
 </svg>
 
+<div id="viewnote" class="viewnote" hidden>You are viewing approved posts only. <button data-act="signin">Team sign in</button></div>
 <div id="demo" class="demo" hidden>Demo mode: posts are saved in this browser only. Add your Supabase keys in config.js to share with the team. Demo owner PIN: <b>1234</b></div>
 <header class="bar">
   <div class="mark"><span class="logo"><svg class="i"><use href="#i-cal"/></svg></span><span class="mark-t">Content Calendar</span></div>
@@ -452,6 +462,7 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
   <div class="spacer"></div>
   <div class="actions">
     <button class="btn" data-act="approvals" id="apprBtn" hidden><svg class="i"><use href="#i-inbox"/></svg><span class="txt">To approve</span><span class="badge num" id="apprN">0</span></button>
+    <button class="btn" data-act="signin" id="signinBtn" aria-label="Team sign in" hidden><svg class="i"><use href="#i-user"/></svg><span class="txt">Team sign in</span></button>
     <button class="btn" data-act="settings" id="setBtn" aria-label="Settings"><svg class="i"><use href="#i-sliders"/></svg><span class="txt">Settings</span></button>
     <button class="btn gold" data-act="new"><svg class="i"><use href="#i-plus"/></svg><span class="txt">New<span class="lg"> post</span></span></button>
   </div>
@@ -641,7 +652,7 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
-  ready: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
 const isOwner = () => api?.demo ? !!state.pin : !!state.me?.owner;
 const who = e => state.members.find(m => (m.email || '').toLowerCase() === e)?.name || e;
@@ -671,7 +682,7 @@ async function load(anim) {
   if (!state.ready) return;
   try {
     const [a, b] = range();
-    [state.brands, state.posts, state.members, state.pendingAll] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), api.members(), isOwner() ? api.pending() : []]);
+    [state.brands, state.posts, state.members, state.pendingAll] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : []]);
     state.f.brands = state.f.brands.filter(id => state.brands.some(b => b.id === id));
   } catch (e) { toast('Could not load: ' + errMsg(e), true); }
   render(anim);
@@ -998,6 +1009,32 @@ function openPost(src) {
 }
 const visibleRange = k => { const [a, b] = range(); return k >= ymd(a) && k <= ymd(b); };
 
+// ----- read-only post view (public viewers) -----
+function openView(p) {
+  const b = brandOf(p.brand_id);
+  const caps = PLATFORMS.filter(x => p.platforms.includes(x.id)).map(x => ({ x, text: p.platform_captions?.[x.id]?.trim() || p.caption }));
+  const blocks = new Set(caps.map(c => c.text)).size > 1 ? caps.map(c => [c.x.label + ' caption', c.text]) : [['Caption', p.caption]];
+  const texts = blocks.map(([, t]) => t + (p.hashtags ? '\n\n' + p.hashtags : ''));
+  const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
+  openDlg(`${head(esc(b.name), statusTag(p.status))}
+  <div class="dbody"><div class="pform">
+    <div><div class="mgrid">${p.media.map((m, i) => `<div class="mitem">${mediaEl(m)}<a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener" aria-label="Open visual ${i + 1} full size"></a></div>`).join('') || '<p class="hint">No visuals.</p>'}</div></div>
+    <div>
+      <p class="vmeta">${icon('cal', 'sm')}<span class="num">${esc(longDay(p.post_date))}${p.post_time ? ', ' + esc(p.post_time) : ''}</span> · ${badges(p)}</p>
+      ${blocks.map(([label, t], i) => `<div class="field"><div class="caprow"><span class="lab">${esc(label)}</span><button type="button" class="mini" data-vcopy="${i}">${icon('copy', 'sm')}Copy</button></div><p class="vtext">${esc(t)}</p></div>`).join('')}
+      <dl class="vlist">
+        ${row('Hashtags', esc(p.hashtags))}${row('Assigned to', esc(p.assignee))}${row('Notes', esc(p.notes))}
+        ${row('Feedback', esc(p.review_note))}
+        ${row('Live post', safeUrl(p.live_url) ? `<a href="${esc(p.live_url)}" target="_blank" rel="noopener">${esc(p.live_url)}</a>` : '')}
+        ${row('Created by', esc(p.created_by))}${row('Last edited by', p.updated_by !== p.created_by ? esc(p.updated_by) : '')}
+      </dl>
+    </div></div></div>`);
+  dlg.querySelector('.dlg').onclick = async e => {
+    const c = e.target.closest('[data-vcopy]'); if (!c) return;
+    try { await navigator.clipboard.writeText(texts[+c.dataset.vcopy]); toast('Copied'); } catch { toast('Copy failed', true); }
+  };
+}
+
 // ----- brand editor (opened from Settings) -----
 const pinFail = err => { if (/pin/i.test(errMsg(err))) { state.pin = ''; localStorage.removeItem('cc-owner-pin'); render(); } };
 function openBrand(edit) {
@@ -1156,15 +1193,16 @@ function menuFor(target, x, y) {
   const pid = target.closest('[data-open]')?.dataset.open, p = pid && findPost(pid);
   const items = [];
   if (p) {
-    items.push({ icon: 'eye', label: 'Open post', run: () => openPost(p) });
+    items.push({ icon: 'eye', label: 'Open post', run: () => (state.viewer ? openView : openPost)(p) });
     items.push({ icon: 'copy', label: 'Copy caption', run: async () => {
       try { await navigator.clipboard.writeText(p.caption + (p.hashtags ? '\n\n' + p.hashtags : '')); toast('Caption copied'); } catch { toast('Copy failed', true); } } });
     if (isOwner() && (p.status === 'pending' || p.status === 'draft'))
       items.push({ icon: 'check', label: 'Approve', run: async () => {
         try { await api.review(p.id, 'approve'); state.stamp = p.id; toast('Approved'); load(); } catch (e) { toast(errMsg(e), true); } } });
   }
-  items.push({ icon: 'plus', label: `New post on ${fmt(parse(k), { day:'numeric', month:'short' })}`, run: () => openPost({ post_date: k }) });
+  if (!state.viewer) items.push({ icon: 'plus', label: `New post on ${fmt(parse(k), { day:'numeric', month:'short' })}`, run: () => openPost({ post_date: k }) });
   if (n) items.push({ icon: 'list', label: `See all ${n} post${n === 1 ? '' : 's'} this day`, run: () => openDay(k) });
+  if (!items.length) return false; // nothing to offer: keep the browser's own menu
   openMenu(x, y, p ? brandOf(p.brand_id).name : longDay(k), items);
   return true;
 }
@@ -1191,9 +1229,9 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-open],[data-new],[data-dayopen],[data-brandf],[data-view],[data-nav],[data-act],[data-day],[data-bedit],[data-bdel],[data-mdel]');
   if (!t) return;
   const ds = t.dataset;
-  if (ds.open) openPost(findPost(ds.open));
+  if (ds.open) (state.viewer ? openView : openPost)(findPost(ds.open));
   else if (ds.bedit || ds.bdel || ds.mdel) settingsAction(t);
-  else if (ds.new) openPost({ post_date: ds.new });
+  else if (ds.new) { if (!state.viewer) openPost({ post_date: ds.new }); }
   else if (ds.dayopen || (ds.day && t.classList.contains('cell'))) {
     const k = ds.dayopen || ds.day;
     if (isPhone() && state.view === 'month' && !dlg.contains(t)) { state.sel = k; render(); }
@@ -1207,7 +1245,7 @@ document.addEventListener('click', e => {
     load(n > 0 ? 'next' : n < 0 ? 'prev' : 'view');
   }
   else if (ds.brandf) { const f = state.f.brands, i = f.indexOf(ds.brandf); i < 0 ? f.push(ds.brandf) : f.splice(i, 1); saveUi(); render(); }
-  else if (ds.act === 'new') openPost({});
+  else if (ds.act === 'new') { if (!state.viewer) openPost({}); }
   else if (ds.act === 'settings') { if (state.page !== 'settings') { state.page = 'settings'; render('view'); $('#pin')?.focus(); } }
   else if (ds.act === 'back') { state.page = null; render('view'); }
   else if (ds.act === 'approvals') openApprovals();
@@ -1250,11 +1288,16 @@ if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
   try {
     api = await supaApi();
     const me = await api.me();
-    if (!me) gate('Content Calendar', 'Sign in with your company Google account to see the team calendar.',
-      `<button class="btn primary" data-act="signin">${icon('user')}Sign in with Google</button>`);
-    else if (!me.member) gate("You don't have access yet", `You're signed in as <b>${esc(me.email)}</b>. Ask the owner to add this email in Settings, then reload this page.`,
-      `<button class="btn" data-act="signout">${icon('undo')}Use another account</button>`);
-    else { state.me = me; state.ready = true; }
+    if (me?.member) state.me = me;
+    else { // public, read-only view: approved and posted posts only
+      state.viewer = true; document.body.classList.add('viewer'); $('#viewnote').hidden = false;
+      $('#signinBtn').hidden = false;
+      if (me) { // signed in, but not on the team list
+        $('#viewnote').innerHTML = `Signed in as <b>${esc(me.email)}</b>, which is not on the team list yet, so this is view only. Ask the owner to add you. <button data-act="signout">Sign out</button>`;
+        $('#signinBtn').hidden = true;
+      }
+    }
+    state.ready = true;
   } catch (e) { offline(e); }
 } else { api = demoApi(); state.ready = true; }
 if (state.ready) {
