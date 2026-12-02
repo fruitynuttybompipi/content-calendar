@@ -50,6 +50,7 @@ create table if not exists private.settings (
   id int primary key default 1 check (id = 1),
   pin_hash text not null
 );
+alter table private.settings enable row level security; -- no policies: only the PIN functions can read it
 
 -- Team cannot set 'approved' themselves; editing an approved post sends it back to pending.
 create or replace function public.guard_post_status() returns trigger

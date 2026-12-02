@@ -1,6 +1,7 @@
-// Paste your Supabase project values here (Supabase > Project Settings > API).
-// Leave empty to run in demo mode (data stays in your browser only).
+// Supabase project values (Supabase > Project Settings > API Keys).
+// The publishable key is meant for browsers and is safe in a public site; Row Level Security protects the data.
+// Leave both empty to run in demo mode (data stays in your browser only).
 window.CC_CONFIG = {
-  supabaseUrl: '',      // e.g. 'https://abcdxyz.supabase.co'
-  supabaseAnonKey: '',  // the "anon public" key, safe to put in a public site
+  supabaseUrl: 'https://mpwnfdoabcrgdycizioy.supabase.co',
+  supabaseAnonKey: 'sb_publishable_vpHn8OLS8uD587N6HIcaVg_lRx4DH8u',
 };
