@@ -55,6 +55,7 @@ create table if not exists public.posts (
 );
 alter table public.posts add column if not exists created_by text;
 alter table public.posts add column if not exists updated_by text;
+alter table public.posts add column if not exists video_url text;    -- link to a video kept elsewhere (Drive, YouTube)
 create index if not exists posts_date_idx on public.posts(post_date);
 
 -- ---------- Who is signed in ----------
@@ -79,6 +80,15 @@ language sql stable security definer set search_path = public as $$
     'name', (select name from public.team_members where lower(email) = public.my_email()));
 $$;
 
+-- Storage meter for the owner's Settings page.
+create or replace function public.storage_usage() returns json
+language sql stable security definer set search_path = public, storage as $$
+  select case when public.is_owner() then json_build_object(
+    'files_bytes', coalesce((select sum((metadata ->> 'size')::bigint) from storage.objects where bucket_id = 'media'), 0),
+    'files_count', (select count(*) from storage.objects where bucket_id = 'media'),
+    'db_bytes', pg_database_size(current_database())) end;
+$$;
+
 -- ---------- Approval rules (enforced for everyone) ----------
 -- Only the owner can approve; editing an approved post sends it back to pending.
 create or replace function public.guard_post_status() returns trigger
@@ -100,7 +110,8 @@ begin
        new.media is distinct from old.media or
        new.platforms is distinct from old.platforms or
        new.brand_id is distinct from old.brand_id or
-       new.hashtags is distinct from old.hashtags) and not owner then
+       new.hashtags is distinct from old.hashtags or
+       new.video_url is distinct from old.video_url) and not owner then
     new.status := 'pending';
     return new;
   end if;
@@ -155,8 +166,8 @@ create policy "public read" on public.brands for select to anon, authenticated u
 grant select on public.posts, public.brands to anon;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.posts, public.brands, public.team_members to authenticated;
-revoke execute on function public.is_member(), public.is_owner(), public.whoami() from public, anon;
-grant execute on function public.my_email(), public.is_member(), public.is_owner(), public.whoami() to authenticated;
+revoke execute on function public.is_member(), public.is_owner(), public.whoami(), public.storage_usage() from public, anon;
+grant execute on function public.my_email(), public.is_member(), public.is_owner(), public.whoami(), public.storage_usage() to authenticated;
 
 -- ---------- Storage for visuals and logos ----------
 -- Files are public by link (hard-to-guess names); only team members can upload.
