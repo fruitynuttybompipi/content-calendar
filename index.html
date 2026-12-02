@@ -296,24 +296,60 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
 .bar .btn .badge{background:var(--gold);color:var(--on-gold);border-radius:999px;min-width:22px;padding:1px 6px;font-size:12px;font-weight:750;text-align:center}
 
 body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{display:none}
-@media (hover:none){.add{opacity:1;transform:none}}
+@media (hover:none){.cell .add{display:none}.whead .add{opacity:1;transform:none}}
+.cell{container-type:inline-size}
+/* narrow day cells (tablet portrait): time on its own line, caption wraps */
+@container (max-width:150px){
+  .chip{align-items:flex-start;padding:3px;gap:5px}
+  .chip .th,.chip .sw{width:22px;height:22px}
+  .chip-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;font-size:11.5px;line-height:1.3}
+  .chip-t b{display:block;margin:0}
+  .chip .st-i{width:12px;height:12px;margin-top:2px}
+}
+.agenda{display:none}
+
+/* ---------- tablet ---------- */
+@media (max-width:1100px){
+  .bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"mark label actions" "nav nav seg";row-gap:10px}
+  .mark{grid-area:mark;margin:0}.mark-t{display:none}
+  .label{grid-area:label;margin:0 4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .actions{grid-area:actions}.nav{grid-area:nav}.seg{grid-area:seg}
+  .bar>.spacer{display:none}
+  .btn{min-height:44px}
+  .seg button{min-height:38px}
+  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .bchip,.fsel,.pend{min-height:40px}
+  .filters.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+  .filters.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px);mask-image:linear-gradient(to right,transparent,#000 48px)}
+  .filters.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+  .week{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+  .wcol{scroll-snap-align:start}
+}
 
 /* ---------- phone ---------- */
 @media (max-width:720px){
-  .bar{padding:10px 12px;gap:8px}
-  .mark,.bar>.spacer{display:none}
-  .label{order:1;flex:1;min-width:0;font-size:18px;margin:0}
-  .actions{order:2;gap:6px}
-  .nav{order:3}
-  .seg{order:4;margin-left:auto}
+  .bar{grid-template-columns:1fr auto;grid-template-areas:"label actions" "nav seg";padding:12px 12px 10px;gap:10px 8px;position:sticky;top:0;z-index:10}
+  .mark{display:none}
+  .label{font-size:20px;margin:0}
+  .actions{gap:6px;justify-content:flex-end}
   .btn{min-height:44px;padding:8px 12px}
   .bar .btn .txt{display:none}
+  .bar .btn.gold{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;min-height:56px;padding:0 20px;border-radius:18px;box-shadow:var(--sh-2);font-size:15px}
   .bar .btn.gold .txt{display:inline}
+  body.in-settings .bar .btn.gold{display:none}
+  #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  body.in-settings #toast{bottom:calc(20px + env(safe-area-inset-bottom))}
   .bar .btn.gold .lg{display:none}
+  main{padding-bottom:96px!important}
+  .cell.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+  .agenda{display:block;margin-top:16px}
+  .ahead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .ahead h2{margin:0;font-size:15px;font-weight:750}
+  .agenda .hint{padding:18px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:12px;margin:0}
   .nav .btn{min-width:44px}
   .seg button{min-height:38px;padding:6px 10px}
   .seg button .i{display:none}
-  .filters{padding:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .filters{padding:12px}
   .flabel{display:none}
   .bchip,.fsel,.pend{min-height:44px}
   main{padding:0 12px 32px}
@@ -323,7 +359,7 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
   .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
   .dots i{width:7px;height:7px;border-radius:50%;background:var(--b)}
   .dow{font-size:10px;padding:7px 2px;text-align:center}
-  .week{grid-template-columns:1fr}
+  .week{grid-auto-flow:row;grid-template-columns:1fr;grid-auto-columns:auto;overflow:visible;scroll-snap-type:none}
   .wcol{min-height:0}
   .week .card{flex-direction:row}
   .week .media{width:96px;aspect-ratio:auto;flex:none}
@@ -331,15 +367,21 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
   .dlg{height:100dvh;max-height:100dvh;border-radius:0;transform-origin:50% 100%}
   .dbody{flex:1}
   .pform{grid-template-columns:1fr}
+  .dfoot{flex-wrap:wrap;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .dfoot>span{display:none}
+  .dfoot [data-close]{display:none}
+  .dfoot .btn{flex:1 1 0}
+  .dfoot .btn.primary{flex-basis:100%;order:9;min-height:50px}
   .mgrid{grid-template-columns:repeat(3,1fr)}
   .mini{min-height:44px}
   .inp,.pft span,.check{min-height:44px}
   .x,.member button{width:44px;height:44px}
   .brow .btn{min-width:44px}
-  .filters.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
-  .filters.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px);mask-image:linear-gradient(to right,transparent,#000 48px)}
-  .filters.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
   .appr{flex-direction:column;align-items:stretch}
+}
+@media (max-width:380px){
+  .nav .btn{padding:8px 10px}
+  .seg button{padding:6px 8px}
   .settings{padding-top:12px}
 }
 </style>
@@ -381,7 +423,7 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
 
 <div id="demo" class="demo" hidden>Demo mode: posts are saved in this browser only. Add your Supabase keys in config.js to share with the team. Demo owner PIN: <b>1234</b></div>
 <header class="bar">
-  <div class="mark"><span class="logo"><svg class="i"><use href="#i-cal"/></svg></span>Content Calendar</div>
+  <div class="mark"><span class="logo"><svg class="i"><use href="#i-cal"/></svg></span><span class="mark-t">Content Calendar</span></div>
   <div class="nav">
     <button class="btn" data-nav="-1" aria-label="Previous"><svg class="i"><use href="#i-left"/></svg></button>
     <button class="btn" data-nav="0">Today</button>
@@ -580,7 +622,7 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
-  brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  sel: null, brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
 const saveUi = () => localStorage.setItem('cc-ui', JSON.stringify({ view: state.view, platform: state.f.platform, status: state.f.status }));
 const brandOf = id => state.brands.find(b => b.id === id) || { name: 'Unknown brand', color: '#888888' };
@@ -644,11 +686,11 @@ function card(p, row, withDate) {
 }
 
 function monthHTML() {
-  const [s, e] = range(), m = state.cursor.getMonth(), today = ymd(new Date()), by = byDate(visible());
+  const [s, e] = range(), m = state.cursor.getMonth(), today = ymd(new Date()), by = byDate(visible()), sel = selDay();
   let h = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d, i) => `<div class="dow ${i > 4 ? 'we' : ''}">${d}</div>`).join('');
   for (let d = s; d <= e; d = addDays(d, 1)) {
     const k = ymd(d), ps = by[k] || [], we = d.getDay() % 6 === 0;
-    h += `<div class="cell ${we ? 'we' : ''} ${d.getMonth() !== m ? 'out' : ''} ${k === today ? 'today' : ''}" data-day="${k}">
+    h += `<div class="cell ${we ? 'we' : ''} ${d.getMonth() !== m ? 'out' : ''} ${k === today ? 'today' : ''} ${k === sel ? 'sel' : ''}" data-day="${k}">
       <button class="dnum" data-dayopen="${k}" aria-label="${esc(longDay(k))}, ${ps.length} post${ps.length === 1 ? '' : 's'}">${d.getDate()}</button>
       <button class="add" data-new="${k}" aria-label="Add post on ${esc(longDay(k))}">${icon('plus', 'sm')}</button>
       ${ps.slice(0, 3).map(chip).join('')}
@@ -656,7 +698,19 @@ function monthHTML() {
       ${ps.length ? `<span class="dots" aria-hidden="true">${ps.map(p => `<i style="--b:${esc(brandOf(p.brand_id).color)}"></i>`).join('')}</span>` : ''}
     </div>`;
   }
-  return `<div class="month">${h}</div>`;
+  return `<div class="month">${h}</div>${agendaHTML()}`;
+}
+// Phone: the selected day's posts sit under the month grid.
+function selDay() {
+  const m = state.cursor.getMonth(), today = new Date();
+  if (state.sel && parse(state.sel).getMonth() === m) return state.sel;
+  return today.getMonth() === m && today.getFullYear() === state.cursor.getFullYear() ? ymd(today) : ymd(new Date(state.cursor.getFullYear(), m, 1));
+}
+function agendaHTML() {
+  const k = selDay(), ps = visible().filter(p => p.post_date === k);
+  return `<section class="agenda" data-day="${k}" aria-label="Posts on ${esc(longDay(k))}"><div class="ahead"><h2>${esc(longDay(k))}</h2>
+    <button class="btn" data-new="${k}">${icon('plus', 'sm')}Add</button></div>
+    <div class="stack">${ps.map(p => card(p, true)).join('') || '<p class="hint">No posts on this day.</p>'}</div></section>`;
 }
 function weekHTML() {
   const [s] = range(), today = ymd(new Date()), by = byDate(visible());
@@ -689,7 +743,7 @@ function renderFilters() {
 function render(anim) {
   const c = state.cursor;
   let label = fmt(c, { month:'long', year:'numeric' });
-  if (state.view === 'week') { const [a, b] = range(); label = `${fmt(a, { day:'numeric', month:'short' })} – ${fmt(b, { day:'numeric', month:'short', year:'numeric' })}`; }
+  if (state.view === 'week') { const [a, b] = range(); label = `${fmt(a, { day:'numeric', month:'short' })} – ${fmt(b, isPhone() ? { day:'numeric', month:'short' } : { day:'numeric', month:'short', year:'numeric' })}`; }
   $('#label').textContent = label;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
   const n = state.pendingAll.length, ab = $('#apprBtn');
@@ -704,6 +758,9 @@ function render(anim) {
   main.innerHTML = inSet ? settingsHTML() : state.view === 'month' ? monthHTML() : state.view === 'week' ? weekHTML() : listHTML();
   main.className = '';
   if (anim) { void main.offsetWidth; main.className = 'go-' + anim; }
+  // tablet week view scrolls sideways: start at today's column
+  const wk = main.querySelector('.week'), td = wk?.querySelector('.wcol.today');
+  if (wk && td && wk.scrollWidth > wk.clientWidth) wk.scrollLeft = td.offsetLeft - wk.offsetLeft;
   if (state.stamp) { main.querySelectorAll(`[data-open="${state.stamp}"]`).forEach(el => el.classList.add('stamp')); state.stamp = null; }
 }
 
@@ -713,6 +770,7 @@ function filterFade() {
   f.classList.toggle('fade-r', f.scrollLeft + f.clientWidth < f.scrollWidth - 4);
 }
 $('#filters').addEventListener('scroll', filterFade, { passive: true });
+matchMedia('(max-width:720px)').addEventListener('change', () => api && render());
 addEventListener('resize', filterFade);
 
 // ---------- dialogs ----------
@@ -1094,11 +1152,15 @@ document.addEventListener('click', e => {
   if (ds.open) openPost(findPost(ds.open));
   else if (ds.bedit || ds.bdel || ds.mdel) settingsAction(t);
   else if (ds.new) openPost({ post_date: ds.new });
-  else if (ds.dayopen) openDay(ds.dayopen);
-  else if (ds.day) { if (isPhone() && t.classList.contains('cell')) openDay(ds.day); }
+  else if (ds.dayopen || (ds.day && t.classList.contains('cell'))) {
+    const k = ds.dayopen || ds.day;
+    if (isPhone() && state.view === 'month' && !dlg.contains(t)) { state.sel = k; render(); }
+    else if (ds.dayopen || matchMedia('(hover: none)').matches) openDay(k);
+  }
   else if (ds.view) { if (state.view !== ds.view) { state.view = ds.view; saveUi(); load('view'); } }
   else if (ds.nav) {
     const c = state.cursor, n = +ds.nav;
+    state.sel = null;
     state.cursor = n === 0 ? new Date() : state.view === 'week' ? addDays(c, 7 * n) : new Date(c.getFullYear(), c.getMonth() + n, 1);
     load(n > 0 ? 'next' : n < 0 ? 'prev' : 'view');
   }
