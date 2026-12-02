@@ -87,6 +87,7 @@ input,textarea{caret-color:var(--accent)}
 .bchip:hover,.pend:hover{border-color:color-mix(in oklab,var(--b,var(--accent)) 60%,var(--line))}
 .bchip[aria-pressed=true]{border-color:var(--b);background:color-mix(in oklab,var(--b) 18%,var(--surface))}
 .fsel{padding:4px 10px}
+.bchip.all{--b:var(--accent);padding:4px 14px 4px 11px}
 .pend{padding:4px 6px 4px 11px}
 .pend[aria-pressed=true]{border-color:var(--s-pending);background:color-mix(in oklab,var(--s-pending) 20%,var(--surface))}
 .pend b{background:var(--s-pending);color:var(--on-gold);border-radius:999px;min-width:24px;padding:1px 7px;font-size:12px;text-align:center}
@@ -578,10 +579,10 @@ async function supaApi() {
 const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}; } catch { return {}; } })();
 const state = {
   view: ui.view || 'month', cursor: new Date(),
-  f: { brands: ui.brands || [], platform: ui.platform || '', status: ui.status || '' },
+  f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
   brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
-const saveUi = () => localStorage.setItem('cc-ui', JSON.stringify({ view: state.view, ...state.f }));
+const saveUi = () => localStorage.setItem('cc-ui', JSON.stringify({ view: state.view, platform: state.f.platform, status: state.f.status }));
 const brandOf = id => state.brands.find(b => b.id === id) || { name: 'Unknown brand', color: '#888888' };
 const brandVars = b => `--b:${esc(b.color)};--fg:${textOn(b.color)}`;
 let api;
@@ -679,6 +680,7 @@ function listHTML() {
 function renderFilters() {
   const pending = state.posts.filter(p => p.status === 'pending').length;
   $('#filters').innerHTML = `<span class="flabel">Brands</span>
+    <button class="bchip all" data-act="allbrands" aria-pressed="${!state.f.brands.length}">${icon('layers', 'sm')}All</button>
     ${state.brands.map(b => `<button class="bchip" data-brandf="${b.id}" style="${brandVars(b)}" aria-pressed="${state.f.brands.includes(b.id)}">${avatar(b, 26)}${esc(b.name)}</button>`).join('')}
     <select class="fsel" id="fPlatform" aria-label="Platform"><option value="">All platforms</option>${PLATFORMS.map(x => `<option value="${x.id}" ${state.f.platform === x.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
     <select class="fsel" id="fStatus" aria-label="Status"><option value="">All statuses</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${state.f.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -1108,6 +1110,7 @@ document.addEventListener('click', e => {
   else if (ds.act === 'add-brand') openBrand();
   else if (ds.act === 'retry') location.reload();
   else if (ds.act === 'lock') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); state.page = null; state.pendingAll = []; render('view'); toast('Locked on this device'); }
+  else if (ds.act === 'allbrands') { state.f.brands = []; render(); }
   else if (ds.act === 'pending') { state.f.status = state.f.status === 'pending' ? '' : 'pending'; saveUi(); render(); }
 });
 document.addEventListener('keydown', e => {
