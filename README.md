@@ -36,8 +36,6 @@ update private.settings set pin_hash = extensions.crypt('NEW-PIN', extensions.ge
   With the keyboard, press Shift+F10 or the Menu key on a focused day or post.
 - **Images** are resized to at most 1600px before upload, to keep the calendar fast. Videos upload as they are.
 - **Dark mode** follows the device's light or dark setting.
-- **Right-click a day** (or long-press it on a phone) to add a post on that date.
-- **Large photos** are resized to 2400px on the long side before upload. Videos are uploaded as they are.
 
 ## Things to know
 - Anyone who has the link can view and edit, and that includes deleting posts. Share the link only with your team.
