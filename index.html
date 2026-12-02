@@ -326,6 +326,20 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
   .wcol{scroll-snap-align:start}
 }
 
+.mlist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px;animation:rise .25s var(--ease)}
+.mname{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.mname small{flex-basis:100%;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.own{font-size:11px;font-weight:750;background:var(--gold);color:var(--on-gold);border-radius:999px;padding:1px 8px}
+.addrow{flex-wrap:wrap}
+.addrow .inp{min-width:160px}
+.signin{min-height:calc(100vh - 140px);display:grid;place-items:center;padding:20px 0}
+.signin .panel{max-width:440px;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:32px 28px}
+.signin .panel h2{font-size:20px;margin:6px 0 0}
+.signin .logo{width:60px;height:60px;border-radius:18px;background:var(--gold);color:var(--on-gold);display:grid;place-items:center}
+.signin .logo .i{width:30px;height:30px}
+.signin .btn{margin-top:8px;min-height:48px;padding:10px 22px}
+
 /* ---------- phone ---------- */
 @media (max-width:720px){
   .bar{grid-template-columns:1fr auto;grid-template-areas:"label actions" "nav seg";padding:12px 12px 10px;gap:10px 8px;position:sticky;top:0;z-index:10}
@@ -539,24 +553,25 @@ function demoApi() {
   let db; try { db = JSON.parse(localStorage.getItem(KEY)); } catch {}
   db ||= seed();
   db.members ||= ['Aina', 'Wei Ling', 'Designer'].map(name => ({ id: uid(), name }));
-  const pinOk = pin => { if (pin !== '1234') throw new Error('Wrong PIN'); };
+  const pinOk = () => { if (state.pin !== '1234') throw new Error('Wrong PIN'); };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { throw new Error('Demo storage is full. Connect Supabase for real use.'); } };
   save();
   return {
     demo: true,
     brands: async () => structuredClone(db.brands),
-    async saveBrand(b, pin) {
-      pinOk(pin);
+    async saveBrand(b) {
+      pinOk();
       const old = db.brands.find(x => x.id === b.id);
       if (old) Object.assign(old, b); else db.brands.push(b = { ...b, id: uid(), created_at: new Date().toISOString() });
       save(); return structuredClone(old || b);
     },
-    async deleteBrand(id, pin) { pinOk(pin); db.brands = db.brands.filter(b => b.id !== id); db.posts = db.posts.filter(p => p.brand_id !== id); save(); },
+    async deleteBrand(id) { pinOk(); db.brands = db.brands.filter(b => b.id !== id); db.posts = db.posts.filter(p => p.brand_id !== id); save(); },
     posts: async (from, to) => structuredClone(db.posts.filter(p => p.post_date >= from && p.post_date <= to)),
     pending: async () => structuredClone(db.posts.filter(p => p.status === 'pending')),
     members: async () => structuredClone(db.members).sort((a, b) => a.name.localeCompare(b.name)),
-    async addMember(name, pin) { pinOk(pin); if (!db.members.some(m => m.name.toLowerCase() === name.toLowerCase())) db.members.push({ id: uid(), name }); save(); },
-    async removeMember(id, pin) { pinOk(pin); db.members = db.members.filter(m => m.id !== id); save(); },
+    async addMember(name, email) { pinOk(); db.members.push({ id: uid(), name, email: email || null, is_owner: false }); save(); },
+    async updateMember(id, patch) { pinOk(); Object.assign(db.members.find(m => m.id === id), patch); save(); },
+    async removeMember(id) { pinOk(); db.members = db.members.filter(m => m.id !== id); save(); },
     async savePost(p) {
       const old = db.posts.find(x => x.id === p.id);
       const n = guard(old, { ...old, ...p });
@@ -566,8 +581,8 @@ function demoApi() {
     async deletePost(id) { db.posts = db.posts.filter(p => p.id !== id); save(); },
     upload: file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }),
     checkPin: async pin => pin === '1234',
-    async review(id, pin, decision, note) {
-      if (pin !== '1234') throw new Error('Wrong PIN');
+    async review(id, decision, note) {
+      pinOk();
       const p = db.posts.find(x => x.id === id);
       p.status = decision === 'approve' ? 'approved' : 'draft'; p.review_note = note?.trim() || null; save();
     },
@@ -598,11 +613,13 @@ async function supaApi() {
   const clean = ({ id, created_at, updated_at, ...rest }) => rest;
   return {
     brands: () => q(sb.from('brands').select('*').order('created_at')),
-    saveBrand: (b, pin) => q(sb.rpc('save_brand', { p_pin: pin, p_id: b.id || null, p_name: b.name, p_color: b.color, p_logo_url: b.logo_url || null })),
-    deleteBrand: (id, pin) => q(sb.rpc('delete_brand', { p_pin: pin, p_id: id })),
+    saveBrand: b => { const row = { name: b.name, color: b.color, logo_url: b.logo_url || null };
+      return q((b.id ? sb.from('brands').update(row).eq('id', b.id) : sb.from('brands').insert(row)).select().single()); },
+    deleteBrand: id => q(sb.from('brands').delete().eq('id', id)),
     members: () => q(sb.from('team_members').select('*').order('name')),
-    addMember: (name, pin) => q(sb.rpc('add_member', { p_pin: pin, p_name: name })),
-    removeMember: (id, pin) => q(sb.rpc('remove_member', { p_pin: pin, p_id: id })),
+    addMember: (name, email) => q(sb.from('team_members').insert({ name, email: email.toLowerCase() })),
+    updateMember: (id, patch) => q(sb.from('team_members').update(patch).eq('id', id)),
+    removeMember: id => q(sb.from('team_members').delete().eq('id', id)),
     posts: (from, to) => q(sb.from('posts').select('*').gte('post_date', from).lte('post_date', to)),
     pending: () => q(sb.from('posts').select('*').eq('status', 'pending')),
     savePost: p => q((p.id ? sb.from('posts').update(clean(p)).eq('id', p.id) : sb.from('posts').insert(clean(p))).select().single()),
@@ -612,8 +629,10 @@ async function supaApi() {
       await q(sb.storage.from('media').upload(path, file, { contentType: file.type }));
       return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
     },
-    checkPin: pin => q(sb.rpc('check_pin', { p_pin: pin })),
-    review: (id, pin, decision, note) => q(sb.rpc('review_post', { p_id: id, p_pin: pin, p_decision: decision, p_note: note || null })),
+    review: (id, decision, note) => q(sb.from('posts').update({ status: decision === 'approve' ? 'approved' : 'draft', review_note: note?.trim() || null }).eq('id', id).select().single()),
+    async me() { const { data } = await sb.auth.getSession(); return data.session ? q(sb.rpc('whoami')) : null; },
+    signIn: () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }),
+    signOut: () => sb.auth.signOut(),
   };
 }
 
@@ -622,8 +641,10 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
-  sel: null, brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  ready: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
+const isOwner = () => api?.demo ? !!state.pin : !!state.me?.owner;
+const who = e => state.members.find(m => (m.email || '').toLowerCase() === e)?.name || e;
 const saveUi = () => localStorage.setItem('cc-ui', JSON.stringify({ view: state.view, platform: state.f.platform, status: state.f.status }));
 const brandOf = id => state.brands.find(b => b.id === id) || { name: 'Unknown brand', color: '#888888' };
 const brandVars = b => `--b:${esc(b.color)};--fg:${textOn(b.color)}`;
@@ -647,10 +668,10 @@ const findPost = id => state.posts.find(p => p.id === id) || state.pendingAll.fi
 const byDate = list => list.reduce((m, p) => ((m[p.post_date] ||= []).push(p), m), {});
 
 async function load(anim) {
-  if (!api) return;
+  if (!state.ready) return;
   try {
     const [a, b] = range();
-    [state.brands, state.posts, state.members, state.pendingAll] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), api.members(), state.pin ? api.pending() : []]);
+    [state.brands, state.posts, state.members, state.pendingAll] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), api.members(), isOwner() ? api.pending() : []]);
     state.f.brands = state.f.brands.filter(id => state.brands.some(b => b.id === id));
   } catch (e) { toast('Could not load: ' + errMsg(e), true); }
   render(anim);
@@ -747,7 +768,7 @@ function render(anim) {
   $('#label').textContent = label;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
   const n = state.pendingAll.length, ab = $('#apprBtn');
-  ab.hidden = !state.pin; $('#apprN').textContent = n;
+  ab.hidden = !isOwner(); $('#apprN').textContent = n;
   ab.setAttribute('aria-label', `To approve: ${n} post${n === 1 ? '' : 's'}`);
   const inSet = state.page === 'settings';
   document.body.classList.toggle('in-settings', inSet);
@@ -770,7 +791,7 @@ function filterFade() {
   f.classList.toggle('fade-r', f.scrollLeft + f.clientWidth < f.scrollWidth - 4);
 }
 $('#filters').addEventListener('scroll', filterFade, { passive: true });
-matchMedia('(max-width:720px)').addEventListener('change', () => api && render());
+matchMedia('(max-width:720px)').addEventListener('change', () => state.ready && render());
 addEventListener('resize', filterFade);
 
 // ---------- dialogs ----------
@@ -815,7 +836,7 @@ function openPost(src) {
   const perOn = Object.values(d.platform_captions || {}).some(v => v?.trim());
   const names = state.members.map(m => m.name);
   if (d.assignee && !names.includes(d.assignee)) names.push(d.assignee);
-  const owner = !!state.pin;
+  const owner = isOwner();
 
   openDlg(`${head(d.id ? 'Edit post' : 'New post', d.id ? statusTag(d.status) : '')}
   <form class="dbody" id="pf" novalidate>
@@ -853,6 +874,7 @@ function openPost(src) {
           <input class="inp" id="f-tags" name="hashtags" value="${esc(d.hashtags || '')}" placeholder="#brand #promo"></div>
         ${locked ? `<div class="field"><label for="f-live">${icon('link', 'sm')}Live post link <span class="hint">(optional, once it is posted)</span></label><input class="inp" type="url" id="f-live" name="live_url" value="${esc(d.live_url || '')}" placeholder="https://…"></div>` : ''}
         <div class="field"><label for="f-notes">${icon('note', 'sm')}Notes</label><textarea class="inp" id="f-notes" name="notes" rows="2" style="min-height:64px">${esc(d.notes || '')}</textarea></div>
+        ${d.created_by ? `<p class="hint">Created by ${esc(who(d.created_by))}${d.updated_by && d.updated_by !== d.created_by ? ` · last edited by ${esc(who(d.updated_by))}` : ''}</p>` : ''}
       </div>
     </div>
   </form>
@@ -960,7 +982,7 @@ function openPost(src) {
     btn.disabled = true;
     try {
       const saved = await api.savePost(out);
-      if (decision) await api.review(saved.id, state.pin, decision, form.review_note?.value);
+      if (decision) await api.review(saved.id, decision, form.review_note?.value);
       closeDlg();
       toast(decision === 'approve' ? 'Approved' : decision ? 'Sent back to the team'
         : locked && saved.status === 'pending' ? 'Saved. Sent back for approval because the content changed.'
@@ -1010,7 +1032,7 @@ function openBrand(edit) {
       const name = $('#b-name').value.trim();
       if (!name) { $('#b-name').setAttribute('aria-invalid', 'true'); $('#b-name').focus(); return toast('Brand name is required', true); }
       t.disabled = true;
-      try { await api.saveBrand({ ...b, name }, state.pin); closeDlg(); toast('Brand saved'); load(); }
+      try { await api.saveBrand({ ...b, name }); closeDlg(); toast('Brand saved'); load(); }
       catch (err) { pinFail(err); toast(errMsg(err), true); t.disabled = false; }
     }
   };
@@ -1020,11 +1042,20 @@ function openBrand(edit) {
 // ----- settings page (PIN) -----
 function settingsHTML() {
   const back = `<button class="btn back" data-act="back">${icon('left')}Back to calendar</button>`;
-  if (!state.pin) return `<div class="settings">${back}
+  if (api.demo && !state.pin) return `<div class="settings">${back}
     <form class="panel gate" id="gate"><h2>${icon('lock')}Settings are locked</h2>
       <p class="hint">Enter the owner PIN to manage brands and team members. This also lets you approve posts on this device.</p>
       <div class="field"><label for="pin">Owner PIN</label><input class="inp" id="pin" type="password" autocomplete="current-password" required></div>
       <button class="btn primary">${icon('unlock')}Unlock</button></form></div>`;
+  const account = api.demo
+    ? `<section class="panel"><h2>${icon('unlock')}This device</h2>
+      <p class="hint">Unlocked: you can approve posts and change settings on this device.</p>
+      <button class="btn" data-act="lock">${icon('lock')}Lock this device</button></section>`
+    : `<section class="panel"><h2>${icon('user')}Your account</h2>
+      <p class="hint">Signed in as <b>${esc(state.me.email)}</b>${state.me.owner ? ' (owner)' : ''}.</p>
+      <button class="btn" data-act="signout">${icon('lock')}Sign out</button></section>`;
+  if (!isOwner()) return `<div class="settings">${back}${account}
+    <section class="panel"><h2>${icon('tag')}Brands and team</h2><p class="hint">Only the owner can change brands and team members.</p></section></div>`;
   return `<div class="settings">${back}
     <section class="panel"><h2>${icon('tag')}Brands</h2><p class="hint">Each brand's logo and colour mark its posts on the calendar.</p>
       <div class="blist">${state.brands.map(x => `<div class="brow">${avatar(x, 34)}<span class="n">${esc(x.name)}</span>
@@ -1032,14 +1063,19 @@ function settingsHTML() {
         <button class="btn danger" data-bdel="${x.id}" aria-label="Delete ${esc(x.name)}">${icon('trash', 'sm')}</button></div>`).join('')
         || '<p class="hint">No brands yet.</p>'}</div>
       <button class="btn primary" data-act="add-brand">${icon('plus')}Add brand</button></section>
-    <section class="panel"><h2>${icon('users')}Team members</h2><p class="hint">These names appear in the "Assigned to" list on every post.</p>
-      <div class="members">${state.members.map(m => `<span class="member">${esc(m.name)}<button data-mdel="${m.id}" aria-label="Remove ${esc(m.name)}">${icon('x', 'sm')}</button></span>`).join('')
-        || '<span class="hint">No team members yet.</span>'}</div>
-      <form class="addrow" id="addm"><label class="sr" for="mname">New team member name</label>
-        <input class="inp" id="mname" placeholder="Name" autocomplete="off" maxlength="60" required><button class="btn">${icon('plus')}Add</button></form></section>
-    <section class="panel"><h2>${icon('unlock')}This device</h2>
-      <p class="hint">Unlocked: you can approve posts and change settings on this device. Lock it if other people use this computer. To change the PIN, see the README.</p>
-      <button class="btn" data-act="lock">${icon('lock')}Lock this device</button></section></div>`;
+    <section class="panel"><h2>${icon('users')}Team members</h2>
+      <p class="hint">${api.demo ? 'These names appear in the "Assigned to" list.' : 'Only people on this list can sign in with their company Google account. They also appear in the "Assigned to" list.'}</p>
+      <div class="mlist">${state.members.map(m => `<div class="mrow"><span class="mname"><b>${esc(m.name)}</b>${m.is_owner ? '<span class="own">Owner</span>' : ''}
+          ${m.email ? `<small>${esc(m.email)}</small>` : api.demo ? '' : '<small>No email yet: cannot sign in</small>'}</span>
+          ${m.is_owner ? '' : `<button class="btn" data-mdel="${m.id}" aria-label="Remove ${esc(m.name)}">${icon('x', 'sm')}</button>`}</div>`).join('')
+        || '<p class="hint">No team members yet.</p>'}</div>
+      <form class="addrow" id="addm"><label class="sr" for="mname">Name</label>
+        <input class="inp" id="mname" placeholder="Name" autocomplete="off" maxlength="60" required>
+        <label class="sr" for="memail">Company email</label>
+        <input class="inp" id="memail" type="email" placeholder="name@company.com" autocomplete="off" ${api.demo ? '' : 'required'}>
+        <button class="btn">${icon('plus')}Add</button></form>
+      <p class="hint" style="margin:8px 0 0">To give an existing name an email, add it again with the same name.</p></section>
+    ${account}</div>`;
 }
 async function settingsAction(t) {
   const ds = t.dataset;
@@ -1048,11 +1084,11 @@ async function settingsAction(t) {
     if (ds.bdel) {
       const x = state.brands.find(y => y.id === ds.bdel);
       if (!confirm(`Delete "${x.name}"? ALL posts for this brand will be deleted too. This cannot be undone.`)) return;
-      await api.deleteBrand(x.id, state.pin); toast('Brand deleted'); load();
+      await api.deleteBrand(x.id); toast('Brand deleted'); load();
     }
     if (ds.mdel) {
       const m = state.members.find(y => y.id === ds.mdel);
-      await api.removeMember(m.id, state.pin); toast(`Removed ${m.name}`); await load(); $('#mname')?.focus();
+      await api.removeMember(m.id); toast(`Removed ${m.name}`); await load(); $('#mname')?.focus();
     }
   } catch (err) { pinFail(err); toast(errMsg(err), true); }
 }
@@ -1060,13 +1096,19 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'gate') {
     e.preventDefault(); const pin = $('#pin').value;
     try {
-      if (!(await api.checkPin(pin))) { $('#pin').setAttribute('aria-invalid', 'true'); $('#pin').select(); return toast('Wrong PIN', true); }
+      if (pin !== '1234') { $('#pin').setAttribute('aria-invalid', 'true'); $('#pin').select(); return toast('Wrong PIN', true); }
       state.pin = pin; localStorage.setItem('cc-owner-pin', pin); toast('Unlocked'); load('view');
     } catch (err) { toast(errMsg(err), true); }
   }
   if (e.target.id === 'addm') {
-    e.preventDefault(); const name = $('#mname').value.trim(); if (!name) return;
-    try { await api.addMember(name, state.pin); toast(`Added ${name}`); await load(); $('#mname').focus(); }
+    e.preventDefault(); const name = $('#mname').value.trim(), email = $('#memail').value.trim().toLowerCase(); if (!name) return;
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#memail').setAttribute('aria-invalid', 'true'); $('#memail').focus(); return toast('Check the email address', true); }
+    const same = state.members.find(m => m.name.toLowerCase() === name.toLowerCase());
+    try {
+      if (same) { await api.updateMember(same.id, { email: email || null }); toast(`Updated ${same.name}`); }
+      else { await api.addMember(name, email); toast(`Added ${name}`); }
+      await load(); $('#mname').focus();
+    }
     catch (err) { pinFail(err); toast(errMsg(err), true); }
   }
 });
@@ -1082,7 +1124,7 @@ function openApprovals() {
     const a = e.target.closest('[data-approve]'); if (!a) return;
     const id = a.dataset.approve; a.disabled = true;
     try {
-      await api.review(id, state.pin, 'approve');
+      await api.review(id, 'approve');
       const row = a.closest('.appr'); row.querySelector('.card').classList.add('stamp');
       a.innerHTML = icon('check') + 'Approved';
       state.pendingAll = state.pendingAll.filter(p => p.id !== id); state.stamp = id; load();
@@ -1117,9 +1159,9 @@ function menuFor(target, x, y) {
     items.push({ icon: 'eye', label: 'Open post', run: () => openPost(p) });
     items.push({ icon: 'copy', label: 'Copy caption', run: async () => {
       try { await navigator.clipboard.writeText(p.caption + (p.hashtags ? '\n\n' + p.hashtags : '')); toast('Caption copied'); } catch { toast('Copy failed', true); } } });
-    if (state.pin && (p.status === 'pending' || p.status === 'draft'))
+    if (isOwner() && (p.status === 'pending' || p.status === 'draft'))
       items.push({ icon: 'check', label: 'Approve', run: async () => {
-        try { await api.review(p.id, state.pin, 'approve'); state.stamp = p.id; toast('Approved'); load(); } catch (e) { toast(errMsg(e), true); } } });
+        try { await api.review(p.id, 'approve'); state.stamp = p.id; toast('Approved'); load(); } catch (e) { toast(errMsg(e), true); } } });
   }
   items.push({ icon: 'plus', label: `New post on ${fmt(parse(k), { day:'numeric', month:'short' })}`, run: () => openPost({ post_date: k }) });
   if (n) items.push({ icon: 'list', label: `See all ${n} post${n === 1 ? '' : 's'} this day`, run: () => openDay(k) });
@@ -1171,6 +1213,8 @@ document.addEventListener('click', e => {
   else if (ds.act === 'approvals') openApprovals();
   else if (ds.act === 'add-brand') openBrand();
   else if (ds.act === 'retry') location.reload();
+  else if (ds.act === 'signin') api.signIn().then(r => r?.error && toast(errMsg(r.error), true));
+  else if (ds.act === 'signout') api.signOut().finally(() => location.reload());
   else if (ds.act === 'lock') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); state.page = null; state.pendingAll = []; render('view'); toast('Locked on this device'); }
   else if (ds.act === 'allbrands') { state.f.brands = []; render(); }
   else if (ds.act === 'pending') { state.f.status = state.f.status === 'pending' ? '' : 'pending'; saveUi(); render(); }
@@ -1197,13 +1241,25 @@ function offline(e) {
     <p class="hint">Details: ${esc(errMsg(e))}</p>
     <button class="btn primary" data-act="retry">${icon('undo')}Try again</button></div></div>`;
 }
-let started = false;
+function gate(title, body, action) {
+  document.body.classList.add('offline'); $('#label').textContent = '';
+  $('#main').innerHTML = `<div class="signin"><div class="panel"><span class="logo">${icon('cal')}</span>
+    <h2>${title}</h2><p class="hint">${body}</p>${action}</div></div>`;
+}
 if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
-  try { api = await supaApi(); await api.brands(); started = true; } catch (e) { offline(e); }
-} else { api = demoApi(); started = true; }
-if (started) {
+  try {
+    api = await supaApi();
+    const me = await api.me();
+    if (!me) gate('Content Calendar', 'Sign in with your company Google account to see the team calendar.',
+      `<button class="btn primary" data-act="signin">${icon('user')}Sign in with Google</button>`);
+    else if (!me.member) gate("You don't have access yet", `You're signed in as <b>${esc(me.email)}</b>. Ask the owner to add this email in Settings, then reload this page.`,
+      `<button class="btn" data-act="signout">${icon('undo')}Use another account</button>`);
+    else { state.me = me; state.ready = true; }
+  } catch (e) { offline(e); }
+} else { api = demoApi(); state.ready = true; }
+if (state.ready) {
 $('#demo').hidden = !api.demo;
-if (state.pin && !(await api.checkPin(state.pin).catch(() => false))) { state.pin = ''; localStorage.removeItem('cc-owner-pin'); } // drop a stale or demo PIN
+if (!api.demo || state.pin !== '1234') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); } // PIN only exists in demo mode
 await load();
 if (!state.brands.length) { state.page = 'settings'; render(); toast('Add your first brand in Settings'); }
 }

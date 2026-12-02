@@ -1,49 +1,39 @@
 # Content Calendar
 
-A shared content calendar for your brands. It has month, week and list views, brand profiles, filters, and owner-only approval.
-It is a plain static site (no build step). It is hosted on GitHub Pages, with data and visuals stored in Supabase (free tier).
+A shared content calendar for your brands: month, week and list views, brand profiles, filters, and owner-only approval.
+It is a plain static site (no build step), hosted on GitHub Pages, with data and visuals stored in Supabase (free tier).
+Team members sign in with their company Google Workspace account.
 
 ## Try it first (demo mode)
-Open `index.html` through any local web server, or push it to GitHub Pages as it is.
-While `config.js` is empty, the app runs in demo mode: data is saved only in that browser. The demo owner PIN is `1234`.
+While `config.js` is empty, the app runs in demo mode: data is saved only in that browser and the demo owner PIN is `1234`.
 
-## Go live (about 10 minutes)
-
-1. **Create a Supabase project.** Go to https://supabase.com, choose New project, and pick the Singapore region (closest to Malaysia).
-2. **Set your PIN.** Open `schema.sql` and replace `CHANGE-ME` near the bottom with your own approval PIN. Use 6 or more characters.
-3. **Run the SQL.** In Supabase, open SQL Editor, choose New query, paste all of `schema.sql`, and click Run.
-4. **Copy your keys.** In Supabase, open Project Settings > API. Copy the Project URL and the `anon` `public` key into `config.js`.
-5. **Publish on GitHub.**
-   - Create a repo (for example `content-calendar`) and upload `index.html`, `config.js` and `README.md`.
-     Do not upload `schema.sql` after you put your PIN in it.
-   - In the repo, open Settings > Pages, set Source to "Deploy from a branch", choose `main` and `/ (root)`, and save.
-   - Your link will be `https://<your-username>.github.io/content-calendar/`. Share it with the team.
-6. **Start using it.** Open the link, click **Owner**, and enter your PIN. Then create your brands under **Brands**.
-
-To change the PIN later, run this in the Supabase SQL Editor:
-```sql
-update private.settings set pin_hash = extensions.crypt('NEW-PIN', extensions.gen_salt('bf')) where id = 1;
-```
+## Set up from scratch
+1. **Supabase:** create a project (Singapore region is closest to Malaysia).
+2. **Database:** in `schema.sql`, edit the two lines under "Your company" (your email domain, and your name and email as owner).
+   Paste the whole file into Supabase > SQL Editor and click Run. Do not commit your edited copy.
+3. **Google sign-in (Google Cloud console, signed in with your company account):**
+   - Create a project. In **Google Auth Platform** (OAuth consent screen), choose **Internal** so only your company's accounts can sign in.
+   - Under **Clients**, create a **Web application** client.
+     Add `https://<your-user>.github.io` as a JavaScript origin, and `https://<project-ref>.supabase.co/auth/v1/callback` as a redirect URI.
+4. **Supabase > Authentication:**
+   - **Sign In / Providers > Google:** turn it on, paste the Client ID and Client secret, and save. Turn **Email** off.
+   - **URL Configuration:** set Site URL to your site, and add `https://<your-site>/**` as a redirect URL.
+5. **config.js:** paste your Supabase project URL and publishable key. Then bump `?v=` on `config.js` in `index.html`.
+6. **GitHub Pages:** in the repo, open Settings > Pages and deploy from `main`, `/ (root)`.
 
 ## How it works
-- **Team (anyone with the link):** creates a post, then clicks **Save as draft** or **Submit for approval**.
-  After a post is approved, they can click **Mark as posted** and add the live link.
-- **Owner (you):** open **Settings** and enter the PIN once on your device. A **To approve** button then appears at the top,
-  showing how many posts are waiting. Open it and click **Approve**. To send a post back with feedback, click the post itself.
-  The database enforces this, so the team cannot approve a post even by going around the page.
-- **Settings (PIN only):** add, edit or delete brands (logo and colour), add or remove team members, and lock the device.
-  Team members fill the **Assigned to** list on each post.
-- **Editing an approved post:** if someone changes the caption, visuals, platforms, brand or hashtags, the post goes back to Pending approval.
-- **Copy buttons:** copy the caption together with the hashtags, ready to paste into each platform.
-- **Right-click** a day to add a post on that date. Right-click a post to open it, copy its caption, or approve it (owner only).
-  With the keyboard, press Shift+F10 or the Menu key on a focused day or post.
-- **Photos are compressed before upload:** resized to at most 1600px and saved as JPEG (PNGs with transparency stay PNG), plus a small 480px thumbnail for the calendar. A message shows how much was saved. Videos upload as they are, up to 50 MB (the free plan limit).
-- **Dark mode** follows the device's light or dark setting.
+- **Sign in:** only people on the **Team members** list in Settings, using your company email domain, can sign in. Anyone else sees "You don't have access yet".
+- **Team:** creates posts, then clicks **Save as draft** or **Submit for approval**. After approval they can **Mark as posted** and add the live link.
+- **Owner:** sees **To approve** at the top and clicks **Approve**, or opens a post to send it back with feedback.
+  The owner also manages brands and team members in **Settings**. The database enforces all of this.
+- **Who did what:** each post shows who created it and who last edited it.
+- **Editing an approved post** (caption, visuals, platforms, brand or hashtags) sends it back to Pending approval, unless the owner makes the edit.
+- **Right-click** a day to add a post. Right-click a post to open it, copy its caption, or approve it (owner only). Shift+F10 works from the keyboard.
+- **Photos are compressed before upload** to at most 1600px, plus a 480px thumbnail. Videos upload as they are, up to 50 MB.
+- **Dark mode** follows the device setting.
 
-**Updating:** if you already ran `schema.sql`, run the new version again. It keeps your posts and your PIN.
+**Updating:** after pulling a new `schema.sql`, run it again in the SQL Editor with your company lines edited. It keeps your posts, brands and team.
 
 ## Things to know
-- Anyone who has the link can view and edit, and that includes deleting posts. Share the link only with your team.
-- Free GitHub Pages needs a public repo. The app code is public, but the posts are stored in Supabase, not in the repo.
-- Free Supabase projects pause after 7 days with no use. Open the dashboard to wake a paused project.
-  Free storage is 1 GB, so keep large videos as links in Notes.
+- Uploaded images and videos are public to anyone who has their exact link (the links are long and random). The calendar itself needs sign-in.
+- Free Supabase projects pause after 7 days with no use.
