@@ -1075,7 +1075,7 @@ window.addEventListener('focus', () => { if (!dlg.open && ctx.hidden && state.pa
 try { api = cfg.supabaseUrl && cfg.supabaseAnonKey ? await supaApi() : demoApi(); }
 catch (e) { toast('Could not connect to Supabase: ' + errMsg(e), true); api = demoApi(); }
 $('#demo').hidden = !api.demo;
-if (api.demo && state.pin && state.pin !== '1234') state.pin = '';
+if (state.pin && !(await api.checkPin(state.pin).catch(() => false))) { state.pin = ''; localStorage.removeItem('cc-owner-pin'); } // drop a stale or demo PIN
 await load();
 if (!state.brands.length) { state.page = 'settings'; render(); toast('Add your first brand in Settings'); }
 </script>
