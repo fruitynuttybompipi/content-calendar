@@ -441,6 +441,17 @@ img,video{image-rendering:auto}
 .flabel,.whead,.whead b,.lday h2,.ahead h2{color:var(--on-canvas)}
 .wcol.today .whead b{color:var(--gold);text-shadow:2px 2px 0 var(--line)}
 .mini{color:var(--accent-ink)}
+/* floating link back to the PINPIN board */
+.pinpin{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px 6px 8px;
+  font:12px "Press Start 2P",monospace;color:var(--ink);text-decoration:none;background:var(--surface);border:3px solid var(--line);box-shadow:4px 5px 0 rgba(0,0,0,.35);transition:transform .15s var(--ease),box-shadow .15s}
+.pinpin img{image-rendering:pixelated}
+main{padding-bottom:84px}
+.pinpin:hover{transform:translate(-1px,-2px);box-shadow:5px 7px 0 rgba(0,0,0,.35)}
+.pinpin:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.35)}
+body.viewer .pinpin,body.offline .pinpin,body.in-settings .pinpin{display:none}
+@media (max-width:720px){.pinpin{padding:6px;min-width:52px;min-height:52px;justify-content:center}.pinpin span{display:none}}
+@media (prefers-reduced-motion:reduce){.pinpin,.pinpin:hover,.pinpin:active{transform:none}}
+input[type=date],input[type=time]{cursor:pointer}
 /* reading text: clear sans, pixel stays on headings and controls */
 .chip-t,.cap,.vtext,.vlist dd,.inp,textarea,.hint,.mname small,.who,.banner{font-family:var(--read);letter-spacing:0}
 .chip-t{font-size:12.5px;font-weight:500}.chip-t b{font-weight:700}
@@ -563,6 +574,7 @@ dialog::backdrop{background:rgba(20,10,4,.6);backdrop-filter:none}
 <main id="main"></main>
 <dialog id="dlg"></dialog>
 <div id="ctx" role="menu" hidden></div>
+<a id="pinpinLink" class="pinpin" href="https://fruitynuttybompipi.github.io/pinpin/" aria-label="Open the PINPIN board" title="PINPIN board"><img src="assets/pinpin-icon.svg" alt="" width="28" height="28"><span>PINPIN</span></a>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="sr-alert" class="sr" role="alert"></div>
 
@@ -1052,6 +1064,7 @@ function openPost(src) {
   form.querySelectorAll('[name=platforms]').forEach(i => (i.onchange = () => { renderPer(); clearErr(); }));
   form.onsubmit = e => e.preventDefault();
   renderMedia(); renderPer();
+  form.querySelectorAll('input[type=date],input[type=time]').forEach(i => i.addEventListener('click', () => { try { i.showPicker(); } catch {} }));
 
   function clearErr() {
     form.querySelectorAll('.err').forEach(e => e.remove());
