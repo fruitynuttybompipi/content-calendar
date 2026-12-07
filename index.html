@@ -347,7 +347,8 @@ body.viewer [data-new],body.viewer [data-act=new],body.viewer #setBtn,body.viewe
 .vlist{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:4px 0 0}
 .vlist dt{color:var(--muted);font-weight:650}.vlist dd{margin:0;overflow-wrap:anywhere}
 .viewnote{background:color-mix(in oklab,var(--accent) 10%,var(--surface));color:var(--ink);padding:8px 20px;font-size:13px;text-align:center}
-.viewnote button{border:0;background:none;color:var(--accent);font-weight:700;text-decoration:underline;padding:4px}
+.viewnote button{border:0;background:none;color:var(--accent);font-weight:700;text-decoration:underline;padding:4px;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.gg{flex:none;display:block}
 
 .vbadge{display:inline-flex;color:var(--accent);margin-right:2px}
 .meter{margin-bottom:12px}
@@ -452,7 +453,7 @@ body.viewer [data-new],body.viewer [data-act=new],body.viewer #setBtn,body.viewe
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
 </svg>
 
-<div id="viewnote" class="viewnote" hidden>You are viewing approved posts only. <button data-act="signin">Team sign in</button></div>
+<div id="viewnote" class="viewnote" hidden>You are viewing approved posts only. Sign in with your authorized Gmail to see everything. <button data-act="signin"><img class="gg" src="assets/google-g.svg" alt="" width="20" height="20">Sign in with Google</button></div>
 <div id="demo" class="demo" hidden>Demo mode: posts are saved in this browser only. Add your Supabase keys in config.js to share with the team. Demo owner PIN: <b>1234</b></div>
 <header class="bar">
   <div class="mark"><span class="logo"><svg class="i"><use href="#i-cal"/></svg></span><span class="mark-t">Content Calendar</span></div>
@@ -470,7 +471,7 @@ body.viewer [data-new],body.viewer [data-act=new],body.viewer #setBtn,body.viewe
   <div class="spacer"></div>
   <div class="actions">
     <button class="btn" data-act="approvals" id="apprBtn" hidden><svg class="i"><use href="#i-inbox"/></svg><span class="txt">To approve</span><span class="badge num" id="apprN">0</span></button>
-    <button class="btn" data-act="signin" id="signinBtn" aria-label="Team sign in" hidden><svg class="i"><use href="#i-user"/></svg><span class="txt">Team sign in</span></button>
+    <button class="btn" data-act="signin" id="signinBtn" aria-label="Sign in with Google" hidden><img class="gg" src="assets/google-g.svg" alt="" width="22" height="22"><span class="txt">Sign in with Google</span></button>
     <button class="btn" data-act="settings" id="setBtn" aria-label="Settings"><svg class="i"><use href="#i-sliders"/></svg><span class="txt">Settings</span></button>
     <button class="btn gold" data-act="new"><svg class="i"><use href="#i-plus"/></svg><span class="txt">New<span class="lg"> post</span></span></button>
   </div>
