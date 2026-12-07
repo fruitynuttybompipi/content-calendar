@@ -3,47 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
 <title>Content Calendar</title>
 <link rel="icon" href="assets/favicon.ico" sizes="48x48">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#6b3d1c">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/pixelify-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face{font-family:"Jakarta";font-style:normal;font-display:swap;font-weight:200 800;
-  src:url(assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format("woff2");
-  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Jakarta";font-style:normal;font-display:swap;font-weight:200 800;
-  src:url(assets/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2) format("woff2");
-  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Self-hosted pixel faces (SIL OFL, see assets/fonts/OFL.txt). */
+@font-face{font-family:"Pixelify Sans";font-weight:400;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Pixelify Sans";font-weight:400;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Pixelify Sans";font-weight:600;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Pixelify Sans";font-weight:600;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(assets/fonts/pixelify-sans-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Press Start 2P";font-display:swap;src:url(assets/fonts/press-start-2p-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Press Start 2P";font-display:swap;src:url(assets/fonts/press-start-2p-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Pixelify's 2 and 5 read as S and 8 at small sizes: digits come from Jersey 10, scaled to match. */
+@font-face{font-family:"CC Digits";font-display:swap;src:url(assets/fonts/jersey-10-digits.woff2) format("woff2");unicode-range:U+0030-0039;size-adjust:122%}
 
 :root{
-  --canvas:oklch(0.945 0.016 268); --surface:oklch(1 0 0); --surface-2:oklch(0.972 0.01 268);
-  --line:oklch(0.875 0.02 268); --ink:oklch(0.23 0.04 268); --muted:oklch(0.46 0.035 268);
-  --bar:oklch(0.29 0.09 272); --bar-2:oklch(0.36 0.09 272); --bar-ink:oklch(0.985 0.008 268); --bar-muted:oklch(0.86 0.04 268);
-  --accent:oklch(0.52 0.2 272); --on-accent:oklch(1 0 0); --gold:oklch(0.82 0.15 75); --on-gold:oklch(0.25 0.06 60);
-  --danger:oklch(0.52 0.19 25);
+  color-scheme:light;
+  /* PINPIN world: cork board, wooden bar, cream paper, ink lines, hard pixel shadows */
+  --canvas:#c98b52; --surface:#fff7e2; --surface-2:#f4ead3; --line:#1d120a; --ink:#1d120a; --muted:#6b5a4a;
+  --bar:#6b3d1c; --bar-2:#8a5329; --bar-ink:#f6e7d3; --bar-muted:#e8d3b6;
+  --accent:#d9372a; --accent-ink:#b0221a; --on-accent:#fff; --gold:#ffe066; --gold-2:#ffd43b; --on-gold:#1d120a;
+  --danger:#c1121f; --approve:#2f9e44; --approve-bg:#69db7c; --out:#e4d6bb; --paper-hi:#fff;
+  --on-canvas:#2a170a; --lamp:rgba(255,240,200,.18);
   --s-draft:oklch(0.58 0.035 268); --s-pending:oklch(0.74 0.16 68); --s-approved:oklch(0.6 0.15 152); --s-posted:oklch(0.56 0.19 305);
-  --approve:oklch(0.5 0.13 152);
   --pf-facebook:oklch(0.5 0.17 258); --pf-instagram:oklch(0.5 0.19 345); --pf-red:oklch(0.54 0.21 22); --pf-whatsapp:oklch(0.5 0.1 172);
-  --sh-1:0 1px 2px oklch(0.25 0.06 268/.07),0 3px 10px oklch(0.25 0.06 268/.07);
-  --sh-2:0 6px 16px oklch(0.25 0.06 268/.12),0 20px 48px oklch(0.25 0.06 268/.16);
-  --radius:14px; --ease:cubic-bezier(.16,1,.3,1); --ease-in:cubic-bezier(.4,0,1,1);
-  font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
-  font-size:14px; color:var(--ink); background:var(--canvas); accent-color:var(--accent);
+  --sh-1:4px 4px 0 rgba(40,20,5,.3); --sh-2:8px 9px 0 rgba(20,10,4,.38);
+  --radius:0; --ease:cubic-bezier(.16,1,.3,1); --ease-in:cubic-bezier(.4,0,1,1);
+  font-family:"CC Digits","Pixelify Sans",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:15px; font-synthesis-weight:none; color:var(--ink); background:var(--canvas); accent-color:var(--accent);
   scrollbar-color:var(--line) transparent;
 }
-@media (prefers-color-scheme:dark){:root{
-  --canvas:oklch(0.17 0.025 270); --surface:oklch(0.22 0.03 270); --surface-2:oklch(0.195 0.027 270);
-  --line:oklch(0.33 0.03 270); --ink:oklch(0.95 0.012 268); --muted:oklch(0.75 0.03 268);
-  --bar:oklch(0.13 0.035 272); --bar-2:oklch(0.22 0.05 272);
-  --accent:oklch(0.7 0.16 272); --on-accent:oklch(0.17 0.05 272); --danger:oklch(0.72 0.16 25);
-  --s-draft:oklch(0.7 0.03 268); --approve:oklch(0.72 0.15 152);
-  --sh-1:0 1px 2px oklch(0 0 0/.3),0 3px 10px oklch(0 0 0/.25); --sh-2:0 10px 24px oklch(0 0 0/.4),0 24px 60px oklch(0 0 0/.45);
-}}
+/* night: the cork and the bar darken, paper stays paper */
+@media (prefers-color-scheme:dark){:root{--canvas:#3b2416;--bar:#140b06;--bar-2:#2a190f;--on-canvas:#f6e7d3;--lamp:rgba(255,180,90,.16)}}
 *{box-sizing:border-box} body{margin:0;min-height:100vh} [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -423,40 +424,32 @@ body.viewer [data-new],body.viewer [data-act=new],body.viewer #setBtn,body.viewe
 /* ================= PINPIN pixel skin =================
    Same family as PINPIN (fruitynuttybompipi.github.io/pinpin): cork board, wooden top bar,
    cream paper panels with hard pixel shadows, Press Start 2P headings, Pixelify Sans text.
-   Only looks change here; layout and behaviour come from the styles above. */
-:root,:root{
-  --canvas:#c98b52;--surface:#fff7e2;--surface-2:#f4ead3;--line:#1d120a;--ink:#1d120a;--muted:#6b5a4a;
-  --bar:#6b3d1c;--bar-2:#8a5329;--bar-ink:#f6e7d3;--bar-muted:#e8d3b6;
-  --accent:#d9372a;--on-accent:#fff;--gold:#ffe066;--on-gold:#1d120a;--danger:#c1121f;--approve:#2f9e44;
-  --sh-1:4px 4px 0 rgba(40,20,5,.3);--sh-2:8px 9px 0 rgba(20,10,4,.38);--radius:0;
-  --on-canvas:#2a170a;--lamp:rgba(255,240,200,.18);
-  font-family:"Pixelify Sans",system-ui,sans-serif;font-size:15px;
-}
-@media (prefers-color-scheme:dark){:root{--canvas:#3b2416;--bar:#140b06;--bar-2:#2a190f;--on-canvas:#f6e7d3;--lamp:rgba(255,180,90,.16);
-  --surface:#fff7e2;--surface-2:#f4ead3;--ink:#1d120a;--muted:#6b5a4a;--line:#1d120a;--accent:#d9372a;--on-accent:#fff;--danger:#c1121f;--approve:#2f9e44}}
+   Tokens live in the single :root block at the top. */
 *,*::before,*::after{border-radius:0!important}
 body{background:radial-gradient(ellipse at 50% 0,var(--lamp),transparent 65%),var(--tex,linear-gradient(transparent,transparent)) 0 0/192px,var(--canvas);image-rendering:pixelated}
 img,video{image-rendering:auto}
 :focus-visible{outline:3px dashed var(--accent);outline-offset:3px}
 .i{stroke-linecap:square;stroke-linejoin:miter;stroke-width:2.2}
-.label,.mark,.dhead h2,.panel h2,.signin .panel h2,.dow,.lday h2,.whead,.ahead h2,.flabel,#ctx .mh{font-family:"Press Start 2P",monospace;letter-spacing:0;font-weight:400}
-.label{font-size:15px;line-height:1.5}.mark{font-size:12px;text-shadow:2px 2px 0 var(--line);color:var(--gold)}
-.dhead h2,.panel h2{font-size:12px;line-height:1.6}.dow{font-size:9px}.flabel,.lday h2,.whead{font-size:10px}.whead b{font-family:"Press Start 2P",monospace;font-size:13px}
+.label,.mark,.dhead h2,.panel h2,.signin .panel h2,.ahead h2,.whead b{font-family:"Press Start 2P",monospace;letter-spacing:0;font-weight:400}
+.dow,.flabel,.lday h2,.whead,#ctx .mh{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.label{font-size:16px;line-height:1.5}.mark{font-size:12px;text-shadow:2px 2px 0 var(--line);color:var(--gold)}
+.dhead h2,.panel h2,.ahead h2{font-size:12px;line-height:1.6}.whead b{font-size:16px}
 .flabel,.whead,.whead b,.lday h2,.ahead h2{color:var(--on-canvas)}
 .wcol.today .whead b{color:var(--gold);text-shadow:2px 2px 0 var(--line)}
+.mini{color:var(--accent-ink)}
 /* wooden bar */
 .bar{border-bottom:4px solid var(--line);box-shadow:0 6px 0 rgba(0,0,0,.25);position:relative;z-index:5}
 .mark .logo,.signin .logo{background:var(--gold);color:var(--on-gold);box-shadow:0 -3px var(--line),0 3px var(--line),-3px 0 var(--line),3px 0 var(--line)}
 /* buttons: cream paper with a hard shadow, yellow for the main action */
 .btn,.bar .btn{background:var(--surface);color:var(--ink);border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);font-weight:600}
-.btn:hover,.bar .btn:hover{background:#fff}
+.btn:hover,.bar .btn:hover{background:var(--paper-hi)}
 .btn:active,.bar .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
 .btn.primary,.bar .btn.gold{background:var(--gold);border-color:var(--line);color:var(--on-gold)}
-.btn.primary:hover,.bar .btn.gold:hover{background:#ffd43b}
-.btn.approve{background:#69db7c;border-color:var(--line);color:var(--ink)}
+.btn.primary:hover,.bar .btn.gold:hover{background:var(--gold-2)}
+.btn.approve{background:var(--approve-bg);border-color:var(--line);color:var(--ink)}
 .btn.danger{color:var(--danger)}
-.bar .btn.on{background:var(--accent);color:#fff;border-color:var(--line)}
-.bar .btn .badge{background:var(--accent);color:#fff}
+.bar .btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--line)}
+.bar .btn .badge{background:var(--accent);color:var(--on-accent)}
 .seg{background:rgba(0,0,0,.28);padding:3px;gap:3px}
 .seg button{color:var(--bar-muted)}.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:2px 2px 0 var(--line)}
 /* filters */
@@ -467,9 +460,9 @@ img,video{image-rendering:auto}
 .month{background:var(--line);border:3px solid var(--line);gap:2px;box-shadow:var(--sh-2)}
 .dow{background:var(--surface-2);color:var(--ink)}
 .cell,.dow.we{background:var(--surface)}.cell.we{background:var(--surface-2)}
-.cell.out{background:#e4d6bb}
-.cell.today{background:#ffe066}
-.cell.today .dnum{background:var(--accent);color:#fff;box-shadow:2px 2px 0 var(--line)}
+.cell.out{background:var(--out)}
+.cell.today{background:var(--gold)}
+.cell.today .dnum{background:var(--accent);color:var(--on-accent);box-shadow:2px 2px 0 var(--line)}
 .add{background:var(--gold);color:var(--ink);box-shadow:2px 2px 0 var(--line)}
 .chip{border:2px solid var(--line);background:color-mix(in oklab,var(--b) 26%,var(--surface))}
 .chip:hover{box-shadow:3px 3px 0 var(--line);transform:translate(-1px,-1px)}
@@ -479,23 +472,24 @@ img,video{image-rendering:auto}
 .card:hover{box-shadow:6px 6px 0 rgba(40,20,5,.35);transform:translate(-1px,-2px)}
 .empty{border-style:dashed}
 .pf{border:1px solid var(--line)}.st{border:1px solid color-mix(in oklab,var(--sc) 55%,var(--line))}
-.avatar{border:2px solid var(--line);font-family:"Press Start 2P",monospace;font-size:calc(var(--sz,22px)*.34)}
+.avatar{border:2px solid var(--line);font-family:"Press Start 2P",monospace;font-size:max(8px,calc(var(--sz,22px)*.36))}
 /* dialogs */
 .dlg{border:3px solid var(--line);box-shadow:10px 12px 0 rgba(20,10,4,.4)}
 .dhead,.dfoot{border-color:var(--line)}
 dialog::backdrop{background:rgba(20,10,4,.6);backdrop-filter:none}
-.inp,input[type=color],.pft span{border:2px solid var(--line);background:#fff}
+.inp,input[type=color],.pft span{border:2px solid var(--line);background:var(--paper-hi)}
 .inp:focus{border-color:var(--accent);box-shadow:3px 3px 0 var(--accent)}
 .pft input:checked+span{border-color:var(--line);box-shadow:2px 2px 0 var(--line)}
-.mbar{border:2px solid var(--line);background:#fff}
+.mbar{border:2px solid var(--line);background:var(--paper-hi)}
 .drop{border:2px dashed var(--line);color:var(--ink)}
 .banner{border:2px solid var(--line)}
 .viewnote{background:var(--gold);border-bottom:3px solid var(--line)}.viewnote button{color:var(--ink)}
 #toast{background:var(--surface);color:var(--ink);border:3px solid var(--line);box-shadow:5px 6px 0 rgba(0,0,0,.3)}
-#toast.err{background:var(--accent);color:#fff}
+#toast.err{background:var(--accent);color:var(--on-accent)}
 .dots i{border:1px solid var(--line)}
 .agenda .hint{border:2px dashed var(--line)}
-@media (max-width:720px){.bar .btn.gold{box-shadow:4px 5px 0 rgba(0,0,0,.35);border:3px solid var(--line)}}
+@media (max-width:380px){.bar{padding-left:10px;padding-right:10px}.seg button{padding:6px 7px}.nav .btn{padding:8px 9px}}
+@media (max-width:720px){.label{font-size:12px;white-space:normal;overflow:visible;line-height:1.6}.seg button{min-height:44px}.bar .btn.gold{box-shadow:4px 5px 0 rgba(0,0,0,.35);border:3px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -870,7 +864,9 @@ function renderFilters() {
 function render(anim) {
   const c = state.cursor;
   let label = fmt(c, { month:'long', year:'numeric' });
-  if (state.view === 'week') { const [a, b] = range(); label = `${fmt(a, { day:'numeric', month:'short' })} – ${fmt(b, isPhone() ? { day:'numeric', month:'short' } : { day:'numeric', month:'short', year:'numeric' })}`; }
+  if (state.view === 'week') { const [a, b] = range(); const yr = isPhone() ? '' : ' ' + b.getFullYear();
+    label = a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${fmt(b, { month:'short' })}${yr}` // "7–13 Dec 2026"
+      : `${fmt(a, { day:'numeric', month:'short' })} – ${fmt(b, { day:'numeric', month:'short' })}${yr}`; }
   $('#label').textContent = label;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
   const n = state.pendingAll.length, ab = $('#apprBtn');
