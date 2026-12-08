@@ -904,6 +904,21 @@ function renderFilters() {
     <select class="fsel" id="fStatus" aria-label="Status"><option value="">All statuses</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${state.f.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
     <button class="pend" data-act="pending" aria-pressed="${state.f.status === 'pending'}">${icon('clock', 'sm')}Pending approval<b class="num">${pending}</b></button>`;
 }
+function renderCounts() {
+  const n = state.pendingAll.length, ab = $('#apprBtn');
+  ab.hidden = !isOwner(); $('#apprN').textContent = n;
+  ab.setAttribute('aria-label', `To approve: ${n} post${n === 1 ? '' : 's'}`);
+  const u = unseen(), ub = $('#updBtn');
+  ub.hidden = state.viewer || isOwner(); $('#updN').textContent = u; $('#updN').hidden = !u;
+  ub.setAttribute('aria-label', u ? `Updates: ${u} new` : 'Updates');
+}
+// Keep both badges current without reloading: every minute, and when the tab comes back.
+async function refreshCounts() {
+  if (document.hidden || !state.ready || state.viewer) return;
+  try { if (isOwner()) state.pendingAll = await api.pending(); else state.updates = await api.updates(); } catch { return; }
+  renderCounts();
+}
+document.addEventListener('visibilitychange', refreshCounts); setInterval(refreshCounts, 60e3);
 function render(anim) {
   const c = state.cursor;
   let label = fmt(c, { month:'long', year:'numeric' });
@@ -912,12 +927,7 @@ function render(anim) {
       : `${fmt(a, { day:'numeric', month:'short' })} – ${fmt(b, { day:'numeric', month:'short' })}${yr}`; }
   $('#label').textContent = label;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === state.view));
-  const n = state.pendingAll.length, ab = $('#apprBtn');
-  ab.hidden = !isOwner(); $('#apprN').textContent = n;
-  ab.setAttribute('aria-label', `To approve: ${n} post${n === 1 ? '' : 's'}`);
-  const u = unseen(), ub = $('#updBtn');
-  ub.hidden = state.viewer || isOwner(); $('#updN').textContent = u; $('#updN').hidden = !u;
-  ub.setAttribute('aria-label', u ? `Updates: ${u} new` : 'Updates');
+  renderCounts();
   const inSet = state.page === 'settings';
   document.body.classList.toggle('in-settings', inSet);
   $('#setBtn').classList.toggle('on', inSet);
