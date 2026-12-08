@@ -56,6 +56,7 @@ create table if not exists public.posts (
 alter table public.posts add column if not exists created_by text;
 alter table public.posts add column if not exists updated_by text;
 alter table public.posts add column if not exists video_url text;    -- link to a video kept elsewhere (Drive, YouTube)
+alter table public.posts add column if not exists reviewed_at timestamptz; -- when the owner last approved or sent it back (team Updates)
 create index if not exists posts_date_idx on public.posts(post_date);
 
 -- ---------- Who is signed in ----------
@@ -99,10 +100,16 @@ begin
   new.updated_by := nullif(public.my_email(), '');
   if tg_op = 'INSERT' then
     new.created_by := nullif(public.my_email(), '');
+    new.reviewed_at := null;
     if new.status in ('approved','posted') and not owner then new.status := 'draft'; end if;
     return new;
   end if;
   new.created_by := old.created_by;
+  new.reviewed_at := old.reviewed_at;
+  if owner and new.status is distinct from old.status
+     and (new.status = 'approved' or (old.status = 'pending' and new.status = 'draft')) then
+    new.reviewed_at := now();
+  end if;
 
   if old.status in ('approved','posted') and new.status in ('approved','posted') and (
        new.caption is distinct from old.caption or

@@ -305,6 +305,10 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
 .appr.gone{animation:out .25s var(--ease-in) forwards}
 .dhead .st{margin-right:2px}
 .bar .btn .badge{background:var(--gold);color:var(--on-gold);border-radius:999px;min-width:22px;padding:1px 6px;font-size:12px;font-weight:750;text-align:center}
+.bar .btn .badge[hidden]{display:none}
+.upd-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;text-transform:uppercase}
+.upd-h .new{background:var(--accent);color:var(--on-accent);padding:1px 6px}
+.upd-h q{font-family:var(--read);text-transform:none;letter-spacing:0;quotes:none;flex-basis:100%;font-size:14px}
 
 body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{display:none}
 @media (hover:none){.cell .add{display:none}.whead .add{opacity:1;transform:none}}
@@ -543,6 +547,7 @@ dialog::backdrop{background:rgba(20,10,4,.6);backdrop-filter:none}
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.6a6.5 6.5 0 0 1 3.5 5.4"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
@@ -566,6 +571,7 @@ dialog::backdrop{background:rgba(20,10,4,.6);backdrop-filter:none}
   <div class="spacer"></div>
   <div class="actions">
     <button class="btn" data-act="approvals" id="apprBtn" hidden><svg class="i"><use href="#i-inbox"/></svg><span class="txt">To approve</span><span class="badge num" id="apprN">0</span></button>
+    <button class="btn" data-act="updates" id="updBtn" hidden><svg class="i"><use href="#i-bell"/></svg><span class="txt">Updates</span><span class="badge num" id="updN" hidden>0</span></button>
     <button class="btn" data-act="signin" id="signinBtn" aria-label="Sign in with Google" hidden><img class="gg" src="assets/google-g.svg" alt="" width="22" height="22"><span class="txt">Sign in with Google</span></button>
     <button class="btn" data-act="settings" id="setBtn" aria-label="Settings"><svg class="i"><use href="#i-sliders"/></svg><span class="txt">Settings</span></button>
     <button class="btn gold" data-act="new"><svg class="i"><use href="#i-plus"/></svg><span class="txt">New<span class="lg"> post</span></span></button>
@@ -691,6 +697,7 @@ function demoApi() {
     async deleteBrand(id) { pinOk(); db.brands = db.brands.filter(b => b.id !== id); db.posts = db.posts.filter(p => p.brand_id !== id); save(); },
     posts: async (from, to) => structuredClone(db.posts.filter(p => p.post_date >= from && p.post_date <= to)),
     pending: async () => structuredClone(db.posts.filter(p => p.status === 'pending')),
+    updates: async () => structuredClone(db.posts.filter(p => p.reviewed_at)),
     members: async () => structuredClone(db.members).sort((a, b) => a.name.localeCompare(b.name)),
     async addMember(name, email) { pinOk(); db.members.push({ id: uid(), name, email: email || null, is_owner: false }); save(); },
     async updateMember(id, patch) { pinOk(); Object.assign(db.members.find(m => m.id === id), patch); save(); },
@@ -707,7 +714,7 @@ function demoApi() {
     async review(id, decision, note) {
       pinOk();
       const p = db.posts.find(x => x.id === id);
-      p.status = decision === 'approve' ? 'approved' : 'draft'; p.review_note = note?.trim() || null; save();
+      p.status = decision === 'approve' ? 'approved' : 'draft'; p.review_note = note?.trim() || null; p.reviewed_at = new Date().toISOString(); save();
     },
   };
 }
@@ -733,7 +740,7 @@ async function supaApi() {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.120.0');
   const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
   const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
-  const clean = ({ id, created_at, updated_at, ...rest }) => rest;
+  const clean = ({ id, created_at, updated_at, reviewed_at, ...rest }) => rest;
   return {
     brands: () => q(sb.from('brands').select('*').order('created_at')),
     saveBrand: b => { const row = { name: b.name, color: b.color, logo_url: b.logo_url || null };
@@ -747,6 +754,7 @@ async function supaApi() {
     removeMember: id => q(sb.from('team_members').delete().eq('id', id)),
     posts: (from, to) => q(sb.from('posts').select('*').gte('post_date', from).lte('post_date', to)),
     pending: () => q(sb.from('posts').select('*').eq('status', 'pending')),
+    updates: () => q(sb.from('posts').select('*').gte('reviewed_at', new Date(Date.now() - 30 * 864e5).toISOString())),
     savePost: p => q((p.id ? sb.from('posts').update(clean(p)).eq('id', p.id) : sb.from('posts').insert(clean(p))).select().single()),
     deletePost: id => q(sb.from('posts').delete().eq('id', id)),
     async upload(file) {
@@ -767,7 +775,7 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
-  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], updates: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
 const isOwner = () => api?.demo ? !!state.pin : !!state.me?.owner;
 const who = e => state.members.find(m => (m.email || '').toLowerCase() === e)?.name || e;
@@ -794,14 +802,19 @@ const visible = () => state.posts
     && (!state.f.platform || p.platforms.includes(state.f.platform))
     && (!state.f.status || p.status === state.f.status))
   .sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-const findPost = id => state.posts.find(p => p.id === id) || state.pendingAll.find(p => p.id === id);
+const findPost = id => state.posts.find(p => p.id === id) || state.pendingAll.find(p => p.id === id) || state.updates.find(p => p.id === id);
+// Member notifications: their posts the owner approved or sent back.
+const seenKey = () => 'cc-seen-' + (state.me?.email || 'demo');
+const mine = p => api.demo || p.created_by === state.me?.email || (!!p.assignee && p.assignee === state.me?.name);
+const myUpdates = () => state.updates.filter(p => p.status !== 'pending' && mine(p)).sort((a, b) => b.reviewed_at.localeCompare(a.reviewed_at));
+const unseen = () => myUpdates().filter(p => p.reviewed_at > (localStorage.getItem(seenKey()) || '')).length;
 const byDate = list => list.reduce((m, p) => ((m[p.post_date] ||= []).push(p), m), {});
 
 async function load(anim) {
   if (!state.ready) return;
   try {
     const [a, b] = range();
-    [state.brands, state.posts, state.members, state.pendingAll, state.avatars] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : [], state.viewer || !api.avatars ? [] : api.avatars()]);
+    [state.brands, state.posts, state.members, state.pendingAll, state.avatars, state.updates] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : [], state.viewer || !api.avatars ? [] : api.avatars(), state.viewer || isOwner() ? [] : api.updates()]);
     state.f.brands = state.f.brands.filter(id => state.brands.some(b => b.id === id));
   } catch (e) { toast('Could not load: ' + errMsg(e), true); }
   render(anim);
@@ -902,6 +915,9 @@ function render(anim) {
   const n = state.pendingAll.length, ab = $('#apprBtn');
   ab.hidden = !isOwner(); $('#apprN').textContent = n;
   ab.setAttribute('aria-label', `To approve: ${n} post${n === 1 ? '' : 's'}`);
+  const u = unseen(), ub = $('#updBtn');
+  ub.hidden = state.viewer || isOwner(); $('#updN').textContent = u; $('#updN').hidden = !u;
+  ub.setAttribute('aria-label', u ? `Updates: ${u} new` : 'Updates');
   const inSet = state.page === 'settings';
   document.body.classList.toggle('in-settings', inSet);
   $('#setBtn').classList.toggle('on', inSet);
@@ -1294,6 +1310,18 @@ document.addEventListener('submit', async e => {
   }
 });
 
+// ----- updates (team): owner decisions on my posts -----
+function openUpdates() {
+  const seen = localStorage.getItem(seenKey()) || '', list = myUpdates();
+  const when = t => fmt(new Date(t), { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' });
+  openDlg(`${head('Updates')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Your posts the owner approved or sent back in the last 30 days.</p>
+    <div class="stack">${list.map(p => `<div><p class="upd-h">${p.reviewed_at > seen ? '<b class="new">New</b>' : ''}${p.status === 'draft' ? icon('undo', 'sm') + 'Sent back' : icon('check', 'sm') + 'Approved'} · <span class="num">${esc(when(p.reviewed_at))}</span>
+      ${p.status === 'draft' && p.review_note ? `<q>${esc(p.review_note)}</q>` : ''}</p>${card(p, true, true)}</div>`).join('')
+      || `<div class="empty">${icon('bell')}<b>No updates yet.</b>When the owner approves or sends back one of your posts, it shows here.</div>`}</div></div>`, true);
+  try { localStorage.setItem(seenKey(), new Date().toISOString()); } catch {}
+  render();
+}
+
 // ----- approvals queue (owner) -----
 function openApprovals() {
   const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
@@ -1393,11 +1421,12 @@ document.addEventListener('click', e => {
   else if (ds.act === 'settings') { if (state.page !== 'settings') { state.page = 'settings'; render('view'); $('#pin')?.focus(); } }
   else if (ds.act === 'back') { state.page = null; render('view'); }
   else if (ds.act === 'approvals') openApprovals();
+  else if (ds.act === 'updates') openUpdates();
   else if (ds.act === 'add-brand') openBrand();
   else if (ds.act === 'retry') location.reload();
   else if (ds.act === 'signin') api.signIn().then(r => r?.error && toast(errMsg(r.error), true));
   else if (ds.act === 'signout') api.signOut().finally(() => location.reload());
-  else if (ds.act === 'lock') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); state.page = null; state.pendingAll = []; render('view'); toast('Locked on this device'); }
+  else if (ds.act === 'lock') { state.pin = ''; localStorage.removeItem('cc-owner-pin'); state.page = null; state.pendingAll = []; load('view'); toast('Locked on this device'); }
   else if (ds.act === 'allbrands') { state.f.brands = []; render(); }
   else if (ds.act === 'pending') { state.f.status = state.f.status === 'pending' ? '' : 'pending'; saveUi(); render(); }
 });
