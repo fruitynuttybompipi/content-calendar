@@ -57,6 +57,7 @@ alter table public.posts add column if not exists created_by text;
 alter table public.posts add column if not exists updated_by text;
 alter table public.posts add column if not exists video_url text;    -- link to a video kept elsewhere (Drive, YouTube)
 alter table public.posts add column if not exists reviewed_at timestamptz; -- when the owner last approved or sent it back (team Updates)
+alter table public.posts add column if not exists prev jsonb;            -- content as last approved, kept while an edit waits for re-approval
 create index if not exists posts_date_idx on public.posts(post_date);
 
 -- ---------- Who is signed in ----------
@@ -101,11 +102,14 @@ begin
   if tg_op = 'INSERT' then
     new.created_by := nullif(public.my_email(), '');
     new.reviewed_at := null;
+    new.prev := null;
     if new.status in ('approved','posted') and not owner then new.status := 'draft'; end if;
     return new;
   end if;
   new.created_by := old.created_by;
   new.reviewed_at := old.reviewed_at;
+  new.prev := old.prev;
+  if new.status = 'approved' and old.status is distinct from 'approved' then new.prev := null; end if;
   if owner and new.status is distinct from old.status
      and (new.status = 'approved' or (old.status = 'pending' and new.status = 'draft')) then
     new.reviewed_at := now();
@@ -120,6 +124,9 @@ begin
        new.hashtags is distinct from old.hashtags or
        new.video_url is distinct from old.video_url) and not owner then
     new.status := 'pending';
+    -- keep what the owner approved, so they can see what changed
+    new.prev := coalesce(old.prev, jsonb_build_object('caption', old.caption, 'platform_captions', old.platform_captions,
+      'media', old.media, 'platforms', old.platforms, 'brand_id', old.brand_id, 'hashtags', old.hashtags, 'video_url', old.video_url));
     return new;
   end if;
 
@@ -173,6 +180,17 @@ create policy "public read" on public.brands for select to anon, authenticated u
 grant select on public.posts, public.brands to anon;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.posts, public.brands, public.team_members to authenticated;
+
+-- ---------- Telegram IDs for team alerts (owner only; the alerts themselves are in PINPIN's whatsapp.sql) ----------
+create table if not exists public.member_telegram (
+  email text primary key,
+  chat_id text not null check (chat_id ~ '^-?[0-9]{3,20}$')
+);
+alter table public.member_telegram enable row level security;
+drop policy if exists "owner only" on public.member_telegram;
+create policy "owner only" on public.member_telegram for all to authenticated using (public.is_owner()) with check (public.is_owner());
+revoke all on public.member_telegram from anon;
+grant select, insert, update, delete on public.member_telegram to authenticated;
 revoke execute on function public.is_member(), public.is_owner(), public.whoami(), public.storage_usage() from public, anon;
 grant execute on function public.my_email(), public.is_member(), public.is_owner(), public.whoami(), public.storage_usage() to authenticated;
 

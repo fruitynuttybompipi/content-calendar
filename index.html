@@ -232,6 +232,17 @@ textarea.inp{resize:vertical;min-height:96px;line-height:1.5}
 .banner.ok{background:color-mix(in oklab,var(--s-approved) 15%,var(--surface));color:color-mix(in oklab,var(--s-approved) 50%,var(--ink))}
 .banner.rev{flex-direction:column;align-items:stretch;background:color-mix(in oklab,var(--s-pending) 18%,var(--surface));color:color-mix(in oklab,var(--s-pending) 40%,var(--ink))}
 .banner.rev textarea{min-height:58px}
+.banner.chg{background:color-mix(in oklab,var(--s-pending) 10%,var(--surface));color:var(--ink)}
+.banner.chg>div{min-width:0;flex:1}
+.banner.chg dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:8px 0 0}
+.banner.chg dt{font-size:12px;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.banner.chg dd{margin:0;min-width:0;font-family:var(--read);overflow-wrap:anywhere}
+.banner.chg p{margin:0}.diff{white-space:pre-wrap}
+.banner.chg del{background:color-mix(in oklab,var(--danger) 22%,transparent);color:inherit;text-decoration:line-through 2px}
+.banner.chg ins{background:color-mix(in oklab,var(--s-approved) 30%,transparent);color:inherit;text-decoration:none}
+.vis{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.thumbs{display:flex;gap:4px}
+.thumbs img,.vthumb{width:44px;height:44px;object-fit:cover;border:2px solid var(--line);display:grid;place-items:center}
+@media (max-width:560px){.banner.chg dl{grid-template-columns:1fr}.banner.chg dt{padding:0}}
 .banner.rev .acts{display:flex;gap:8px;justify-content:flex-end}
 
 .blist{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
@@ -344,6 +355,8 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
 .mlist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .mrow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px;animation:rise .25s var(--ease)}
 .mname{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.mrow .tg{width:150px;flex:none}
+@media (max-width:560px){.mrow{flex-wrap:wrap}.mrow .tg{order:3;flex:1 1 100%;width:auto}}
 .mname small{flex-basis:100%;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .own{font-size:11px;font-weight:750;background:var(--gold);color:var(--on-gold);border-radius:999px;padding:1px 8px}
 .addrow{flex-wrap:wrap}
@@ -666,7 +679,7 @@ function guard(old, n) {
   const locked = s => s === 'approved' || s === 'posted';
   if (!old) return locked(n.status) ? { ...n, status: 'draft' } : n;
   if (locked(old.status) && CONTENT_FIELDS.some(k => JSON.stringify(old[k] ?? null) !== JSON.stringify(n[k] ?? null)))
-    return { ...n, status: 'pending' };
+    return { ...n, status: 'pending', prev: old.prev || Object.fromEntries(CONTENT_FIELDS.map(k => [k, old[k] ?? null])) };
   if (n.status === 'approved' && !locked(old.status)) throw new Error('Only the owner can approve posts');
   if (n.status === 'posted' && !locked(old.status)) throw new Error('Post must be approved before it is marked as posted');
   return n;
@@ -714,6 +727,7 @@ function demoApi() {
     async review(id, decision, note) {
       pinOk();
       const p = db.posts.find(x => x.id === id);
+      if (decision === 'approve') p.prev = null;
       p.status = decision === 'approve' ? 'approved' : 'draft'; p.review_note = note?.trim() || null; p.reviewed_at = new Date().toISOString(); save();
     },
   };
@@ -740,7 +754,7 @@ async function supaApi() {
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.120.0');
   const sb = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
   const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
-  const clean = ({ id, created_at, updated_at, reviewed_at, ...rest }) => rest;
+  const clean = ({ id, created_at, updated_at, reviewed_at, prev, ...rest }) => rest;
   return {
     brands: () => q(sb.from('brands').select('*').order('created_at')),
     saveBrand: b => { const row = { name: b.name, color: b.color, logo_url: b.logo_url || null };
@@ -752,6 +766,8 @@ async function supaApi() {
     addMember: (name, email) => q(sb.from('team_members').insert({ name, email: email.toLowerCase() })),
     updateMember: (id, patch) => q(sb.from('team_members').update(patch).eq('id', id)),
     removeMember: id => q(sb.from('team_members').delete().eq('id', id)),
+    telegram: () => q(sb.from('member_telegram').select('*')),
+    setTelegram: (email, chat_id) => q(chat_id ? sb.from('member_telegram').upsert({ email, chat_id }) : sb.from('member_telegram').delete().eq('email', email)),
     posts: (from, to) => q(sb.from('posts').select('*').gte('post_date', from).lte('post_date', to)),
     pending: () => q(sb.from('posts').select('*').eq('status', 'pending')),
     updates: () => q(sb.from('posts').select('*').gte('reviewed_at', new Date(Date.now() - 30 * 864e5).toISOString())),
@@ -775,7 +791,7 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
-  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], updates: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], updates: [], tg: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
 const isOwner = () => api?.demo ? !!state.pin : !!state.me?.owner;
 const who = e => state.members.find(m => (m.email || '').toLowerCase() === e)?.name || e;
@@ -814,7 +830,7 @@ async function load(anim) {
   if (!state.ready) return;
   try {
     const [a, b] = range();
-    [state.brands, state.posts, state.members, state.pendingAll, state.avatars, state.updates] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : [], state.viewer || !api.avatars ? [] : api.avatars(), state.viewer || isOwner() ? [] : api.updates()]);
+    [state.brands, state.posts, state.members, state.pendingAll, state.avatars, state.updates, state.tg] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : [], state.viewer || !api.avatars ? [] : api.avatars(), state.viewer || isOwner() ? [] : api.updates(), isOwner() && api.telegram ? api.telegram().catch(() => []) : []]);
     state.f.brands = state.f.brands.filter(id => state.brands.some(b => b.id === id));
   } catch (e) { toast('Could not load: ' + errMsg(e), true); }
   render(anim);
@@ -986,6 +1002,38 @@ function openDay(k) {
 }
 
 // ----- post editor -----
+// Word-level diff (each CJK character counts as a word); deleted text struck through, added text highlighted.
+function diffText(a, b) {
+  const re = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]|\s+|[^\s\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+/g;
+  const A = (a || '').match(re) || [], B = (b || '').match(re) || [], n = A.length, m = B.length;
+  if (n * m > 4e6) return `<del>${esc(a)}</del><ins>${esc(b)}</ins>`;   // very long text: show old and new whole
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, out = '';
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { out += esc(A[i++]); j++; }
+    else if (j < m && (i === n || L[i][j + 1] >= L[i + 1][j])) out += `<ins>${esc(B[j++])}</ins>`;
+    else out += `<del>${esc(A[i++])}</del>`;
+  }
+  return out.replace(/<\/ins><ins>|<\/del><del>/g, '');
+}
+function changesHTML(p) {
+  const o = p.prev, rows = [], same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  const pfs = ids => (ids || []).map(id => PLATFORMS.find(x => x.id === id)?.label || id).join(', ') || 'none';
+  const pics = m => `<span class="thumbs">${(m || []).map(x => x.type === 'video' ? `<span class="vthumb">${icon('video', 'sm')}</span>` : `<img src="${esc(x.thumb || x.url)}" alt="">`).join('') || '<i>none</i>'}</span>`;
+  const was = (x, y) => `<del>${esc(x || 'none')}</del> → <ins>${esc(y || 'none')}</ins>`;
+  if ((o.caption || '') !== (p.caption || '')) rows.push(['Caption', `<p class="diff">${diffText(o.caption, p.caption)}</p>`]);
+  for (const x of PLATFORMS) { const a = o.platform_captions?.[x.id] || '', b = p.platform_captions?.[x.id] || '';
+    if (a !== b) rows.push([`${x.label} caption`, `<p class="diff">${diffText(a, b)}</p>`]); }
+  if (!same((o.media || []).map(x => x.url), (p.media || []).map(x => x.url))) rows.push(['Visuals', `<span class="vis">${pics(o.media)}<span aria-label="changed to">→</span>${pics(p.media)}</span>`]);
+  if (!same(o.platforms, p.platforms)) rows.push(['Platforms', was(pfs(o.platforms), pfs(p.platforms))]);
+  if (o.brand_id !== p.brand_id) rows.push(['Brand', was(brandOf(o.brand_id).name, brandOf(p.brand_id).name)]);
+  if ((o.hashtags || '') !== (p.hashtags || '')) rows.push(['Hashtags', `<p class="diff">${diffText(o.hashtags, p.hashtags)}</p>`]);
+  if ((o.video_url || '') !== (p.video_url || '')) rows.push(['Video link', was(o.video_url, p.video_url)]);
+  return `<div class="banner chg">${icon('pencil')}<div><b>Changed since you approved it</b>${rows.length
+    ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`
+    : '<p>It was edited, but it now matches what you approved.</p>'}</div></div>`;
+}
 function openPost(src) {
   if (!state.brands.length) { closeDlg(); state.page = 'settings'; render('view'); return toast('Add a brand in Settings first', true); }
   const d = structuredClone(src.id ? src : {
@@ -1000,6 +1048,7 @@ function openPost(src) {
   openDlg(`${head(d.id ? 'Edit post' : 'New post', d.id ? statusTag(d.status) : '')}
   <form class="dbody" id="pf" novalidate>
     ${d.review_note && d.status === 'draft' ? `<div class="banner fb">${icon('chat')}<span><b>Owner feedback:</b> ${esc(d.review_note)}</span></div>` : ''}
+    ${owner && d.prev && !locked ? changesHTML(d) : ''}
     ${owner && d.id && !locked ? `<div class="banner rev"><label for="f-review"><b>Review this post</b></label>
       <textarea class="inp" id="f-review" name="review_note" rows="2" placeholder="Feedback for the team (optional, shown when sent back)">${esc(d.review_note || '')}</textarea>
       <div class="acts"><button type="button" class="btn" data-review="reject">${icon('undo')}Send back</button><button type="button" class="btn approve" data-review="approve">${icon('check')}Approve</button></div></div>` : ''}
@@ -1017,8 +1066,8 @@ function openPost(src) {
         <div class="two">
           <div class="field"><label class="req" for="f-brand">Brand</label>
             <select class="inp" id="f-brand" name="brand_id">${state.brands.map(b => `<option value="${b.id}" ${b.id === d.brand_id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
-          <div class="field"><label for="f-who">${icon('user', 'sm')}Assigned to</label>
-            <select class="inp" id="f-who" name="assignee"><option value="">Unassigned</option>${names.map(n => `<option ${n === d.assignee ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+          <div class="field"><label class="req" for="f-who">${icon('user', 'sm')}Assigned to</label>
+            <select class="inp" id="f-who" name="assignee" required>${d.assignee ? '' : '<option value="" selected disabled hidden>Pick someone</option>'}${names.map(n => `<option ${n === d.assignee ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
         </div>
         <div class="two">
           <div class="field"><label class="req" for="f-date">Date</label><input class="inp num" type="date" id="f-date" name="post_date" value="${esc(d.post_date)}" required></div>
@@ -1138,6 +1187,7 @@ function openPost(src) {
       status: action === 'draft' ? 'draft' : action === 'submit' ? 'pending' : action === 'posted' ? 'posted' : d.status,
       live_url: locked ? nul(form.live_url?.value) : null,
     };
+    if (!out.assignee) return fieldErr(form.assignee, 'Pick who this post is assigned to.');
     if (!out.post_date) return fieldErr(form.post_date, 'Pick a date.');
     if (!out.platforms.length) return fieldErr($('#f-pfs'), 'Pick at least one platform.');
     if (!out.caption) return fieldErr(form.caption, 'Write a caption. It is required.');
@@ -1258,6 +1308,7 @@ function settingsHTML() {
       <p class="hint">${api.demo ? 'These names appear in the "Assigned to" list.' : 'Only people on this list can sign in with their company Google account. They also appear in the "Assigned to" list.'}</p>
       <div class="mlist">${state.members.map(m => `<div class="mrow">${avOf(m.email)}<span class="mname"><b>${esc(m.name)}</b>${m.is_owner ? '<span class="own">Owner</span>' : ''}
           ${m.email ? `<small>${esc(m.email)}</small>` : api.demo ? '' : '<small>No email yet: cannot sign in</small>'}</span>
+          ${m.is_owner || api.demo || !m.email ? '' : `<label class="sr" for="tg-${m.id}">Telegram ID for ${esc(m.name)}</label><input class="inp tg num" id="tg-${m.id}" data-tg="${esc(m.email)}" value="${esc(state.tg.find(t => t.email === m.email)?.chat_id || '')}" placeholder="Telegram ID" inputmode="numeric" autocomplete="off" maxlength="20">`}
           ${m.is_owner ? '' : `<button class="btn" data-mdel="${m.id}" aria-label="Remove ${esc(m.name)}">${icon('x', 'sm')}</button>`}</div>`).join('')
         || '<p class="hint">No team members yet.</p>'}</div>
       <form class="addrow" id="addm"><label class="sr" for="mname">Name</label>
@@ -1265,7 +1316,8 @@ function settingsHTML() {
         <label class="sr" for="memail">Company email</label>
         <input class="inp" id="memail" type="email" placeholder="name@company.com" autocomplete="off" ${api.demo ? '' : 'required'}>
         <button class="btn">${icon('plus')}Add</button></form>
-      <p class="hint" style="margin:8px 0 0">To give an existing name an email, add it again with the same name.</p></section>
+      <p class="hint" style="margin:8px 0 0">To give an existing name an email, add it again with the same name.</p>
+      ${api.demo ? '' : `<p class="hint" style="margin:8px 0 0">${icon('bell', 'sm')} <b>Telegram alerts:</b> each person sends your alerts bot any message once, then messages <b>@userinfobot</b> to get their ID. Paste it next to their name. They get a Telegram message when you approve or send back their posts.</p>`}</section>
     <section class="panel"><h2>${icon('layers')}Storage</h2>
       <p class="hint">Space used on the free plan. Downloads (5 GB a month) are shown in Supabase under Organization › Usage.</p>
       <div id="usage"><p class="hint">Checking…</p></div></section>
@@ -1299,6 +1351,14 @@ async function settingsAction(t) {
     }
   } catch (err) { pinFail(err); toast(errMsg(err), true); }
 }
+document.addEventListener('change', async e => {
+  const t = e.target.closest('[data-tg]'); if (!t) return;
+  const id = t.value.trim();
+  if (id && !/^-?\d{3,20}$/.test(id)) { t.setAttribute('aria-invalid', 'true'); return toast('A Telegram ID is a number, like 123456789', true); }
+  t.removeAttribute('aria-invalid');
+  try { await api.setTelegram(t.dataset.tg, id); state.tg = await api.telegram(); toast(id ? 'Telegram ID saved' : 'Telegram alerts off for this person'); }
+  catch (err) { toast(errMsg(err), true); }
+});
 document.addEventListener('submit', async e => {
   if (e.target.id === 'gate') {
     e.preventDefault(); const pin = $('#pin').value;
@@ -1337,7 +1397,7 @@ function openApprovals() {
   const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
   const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   openDlg(`${head('To approve')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Click a post to read it in full or send it back with feedback.</p>
-    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms">${card(p, true, true)}
+    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms">${p.prev ? `<p class="upd-h">${icon('pencil', 'sm')}Edited after you approved it · open to see what changed</p>` : ''}${card(p, true, true)}
       <button class="btn approve" data-approve="${p.id}" aria-label="Approve: ${esc(brandOf(p.brand_id).name)}, ${esc(longDay(p.post_date))}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
   dlg.querySelector('.dlg').onclick = async e => {
     const a = e.target.closest('[data-approve]'); if (!a) return;
