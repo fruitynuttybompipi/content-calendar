@@ -32,7 +32,6 @@ While `config.js` is empty, the app runs in demo mode: data is saved only in tha
   The owner then sees **what changed since they approved it** (old text struck through, new text highlighted, old and new visuals).
 - **Assigned to** is required on every post.
 - **Updates:** team members see a bell with a count when the owner approves or sends back their posts (posts they created or are assigned to).
-- **Telegram alerts (optional):** put each member's Telegram ID in **Settings > Team members** and they get a Telegram message on approval or send-back. Needs PINPIN's `whatsapp.sql` and bot (same Supabase project).
 - **Right-click** a day to add a post. Right-click a post to open it, copy its caption, or approve it (owner only). Shift+F10 works from the keyboard.
 - **Photos are compressed before upload** to at most 1600px, plus a 480px thumbnail. Videos upload as they are, up to 50 MB.
 - **Video links:** paste a Google Drive or YouTube link in the post instead of uploading big videos, to save storage.

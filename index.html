@@ -355,8 +355,6 @@ body.offline .nav,body.offline .seg,body.offline .actions,body.offline .filters{
 .mlist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
 .mrow{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border:1px solid var(--line);border-radius:12px;animation:rise .25s var(--ease)}
 .mname{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
-.mrow .tg{width:150px;flex:none}
-@media (max-width:560px){.mrow{flex-wrap:wrap}.mrow .tg{order:3;flex:1 1 100%;width:auto}}
 .mname small{flex-basis:100%;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
 .own{font-size:11px;font-weight:750;background:var(--gold);color:var(--on-gold);border-radius:999px;padding:1px 8px}
 .addrow{flex-wrap:wrap}
@@ -766,8 +764,6 @@ async function supaApi() {
     addMember: (name, email) => q(sb.from('team_members').insert({ name, email: email.toLowerCase() })),
     updateMember: (id, patch) => q(sb.from('team_members').update(patch).eq('id', id)),
     removeMember: id => q(sb.from('team_members').delete().eq('id', id)),
-    telegram: () => q(sb.from('member_telegram').select('*')),
-    setTelegram: (email, chat_id) => q(chat_id ? sb.from('member_telegram').upsert({ email, chat_id }) : sb.from('member_telegram').delete().eq('email', email)),
     posts: (from, to) => q(sb.from('posts').select('*').gte('post_date', from).lte('post_date', to)),
     pending: () => q(sb.from('posts').select('*').eq('status', 'pending')),
     updates: () => q(sb.from('posts').select('*').gte('reviewed_at', new Date(Date.now() - 30 * 864e5).toISOString())),
@@ -791,7 +787,7 @@ const ui = (() => { try { return JSON.parse(localStorage.getItem('cc-ui')) || {}
 const state = {
   view: ui.view || 'month', cursor: new Date(),
   f: { brands: [], platform: ui.platform || '', status: ui.status || '' },
-  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], updates: [], tg: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
+  ready: false, viewer: false, me: null, sel: null, brands: [], posts: [], members: [], pendingAll: [], updates: [], page: null, pin: localStorage.getItem('cc-owner-pin') || '', stamp: null,
 };
 const isOwner = () => api?.demo ? !!state.pin : !!state.me?.owner;
 const who = e => state.members.find(m => (m.email || '').toLowerCase() === e)?.name || e;
@@ -830,7 +826,7 @@ async function load(anim) {
   if (!state.ready) return;
   try {
     const [a, b] = range();
-    [state.brands, state.posts, state.members, state.pendingAll, state.avatars, state.updates, state.tg] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : [], state.viewer || !api.avatars ? [] : api.avatars(), state.viewer || isOwner() ? [] : api.updates(), isOwner() && api.telegram ? api.telegram().catch(() => []) : []]);
+    [state.brands, state.posts, state.members, state.pendingAll, state.avatars, state.updates] = await Promise.all([api.brands(), api.posts(ymd(a), ymd(b)), state.viewer ? [] : api.members(), isOwner() ? api.pending() : [], state.viewer || !api.avatars ? [] : api.avatars(), state.viewer || isOwner() ? [] : api.updates()]);
     state.f.brands = state.f.brands.filter(id => state.brands.some(b => b.id === id));
   } catch (e) { toast('Could not load: ' + errMsg(e), true); }
   render(anim);
@@ -1308,7 +1304,6 @@ function settingsHTML() {
       <p class="hint">${api.demo ? 'These names appear in the "Assigned to" list.' : 'Only people on this list can sign in with their company Google account. They also appear in the "Assigned to" list.'}</p>
       <div class="mlist">${state.members.map(m => `<div class="mrow">${avOf(m.email)}<span class="mname"><b>${esc(m.name)}</b>${m.is_owner ? '<span class="own">Owner</span>' : ''}
           ${m.email ? `<small>${esc(m.email)}</small>` : api.demo ? '' : '<small>No email yet: cannot sign in</small>'}</span>
-          ${m.is_owner || api.demo || !m.email ? '' : `<label class="sr" for="tg-${m.id}">Telegram ID for ${esc(m.name)}</label><input class="inp tg num" id="tg-${m.id}" data-tg="${esc(m.email)}" value="${esc(state.tg.find(t => t.email === m.email)?.chat_id || '')}" placeholder="Telegram ID" inputmode="numeric" autocomplete="off" maxlength="20">`}
           ${m.is_owner ? '' : `<button class="btn" data-mdel="${m.id}" aria-label="Remove ${esc(m.name)}">${icon('x', 'sm')}</button>`}</div>`).join('')
         || '<p class="hint">No team members yet.</p>'}</div>
       <form class="addrow" id="addm"><label class="sr" for="mname">Name</label>
@@ -1316,8 +1311,7 @@ function settingsHTML() {
         <label class="sr" for="memail">Company email</label>
         <input class="inp" id="memail" type="email" placeholder="name@company.com" autocomplete="off" ${api.demo ? '' : 'required'}>
         <button class="btn">${icon('plus')}Add</button></form>
-      <p class="hint" style="margin:8px 0 0">To give an existing name an email, add it again with the same name.</p>
-      ${api.demo ? '' : `<p class="hint" style="margin:8px 0 0">${icon('bell', 'sm')} <b>Telegram alerts:</b> each person sends your alerts bot any message once, then messages <b>@userinfobot</b> to get their ID. Paste it next to their name. They get a Telegram message when you approve or send back their posts.</p>`}</section>
+      <p class="hint" style="margin:8px 0 0">To give an existing name an email, add it again with the same name.</p></section>
     <section class="panel"><h2>${icon('layers')}Storage</h2>
       <p class="hint">Space used on the free plan. Downloads (5 GB a month) are shown in Supabase under Organization › Usage.</p>
       <div id="usage"><p class="hint">Checking…</p></div></section>
@@ -1351,14 +1345,6 @@ async function settingsAction(t) {
     }
   } catch (err) { pinFail(err); toast(errMsg(err), true); }
 }
-document.addEventListener('change', async e => {
-  const t = e.target.closest('[data-tg]'); if (!t) return;
-  const id = t.value.trim();
-  if (id && !/^-?\d{3,20}$/.test(id)) { t.setAttribute('aria-invalid', 'true'); return toast('A Telegram ID is a number, like 123456789', true); }
-  t.removeAttribute('aria-invalid');
-  try { await api.setTelegram(t.dataset.tg, id); state.tg = await api.telegram(); toast(id ? 'Telegram ID saved' : 'Telegram alerts off for this person'); }
-  catch (err) { toast(errMsg(err), true); }
-});
 document.addEventListener('submit', async e => {
   if (e.target.id === 'gate') {
     e.preventDefault(); const pin = $('#pin').value;
