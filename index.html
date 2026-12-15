@@ -318,7 +318,8 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
 .bar .btn .badge{background:var(--gold);color:var(--on-gold);border-radius:999px;min-width:22px;padding:1px 6px;font-size:12px;font-weight:750;text-align:center}
 .bar .btn .badge[hidden]{display:none}
 .upd-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;text-transform:uppercase}
-.upd-t{flex:1;min-width:0}
+.upd-t{min-width:0}
+.chg-k{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border:2px solid var(--line);background:var(--surface);color:var(--ink);text-transform:none;font-size:12px}
 .upd-h .new{background:var(--accent);color:var(--on-accent);padding:1px 6px}
 .upd-h q{font-family:var(--read);text-transform:none;letter-spacing:0;quotes:none;flex-basis:100%;font-size:14px}
 
@@ -1014,6 +1015,16 @@ function diffText(a, b) {
   }
   return out.replace(/<\/ins><ins>|<\/del><del>/g, '');
 }
+// What kind of change an edit after approval made, for the To approve list
+function changeKinds(p) {
+  const o = p.prev, same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null), t = (x, y) => (x || '') === (y || '');
+  const pcs = PLATFORMS.every(x => t(o.platform_captions?.[x.id], p.platform_captions?.[x.id]));
+  return [
+    !same((o.media || []).map(x => x.url), (p.media || []).map(x => x.url)) || !t(o.video_url, p.video_url) ? ['image', 'Visual updated'] : null,
+    !t(o.caption, p.caption) || !pcs || !t(o.hashtags, p.hashtags) ? ['note', 'Content updated'] : null,
+    !same(o.platforms, p.platforms) || o.brand_id !== p.brand_id ? ['sliders', 'Others'] : null,
+  ].filter(Boolean);
+}
 function changesHTML(p) {
   const o = p.prev, rows = [], same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
   const pfs = ids => (ids || []).map(id => PLATFORMS.find(x => x.id === id)?.label || id).join(', ') || 'none';
@@ -1384,7 +1395,7 @@ function openApprovals() {
   const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
   const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   openDlg(`${head('To approve')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Click a post to read it in full or send it back with feedback.</p>
-    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms"><div class="appr-main">${p.prev ? `<p class="upd-h">${icon('pencil', 'sm')}<span class="upd-t">Edited after you approved it · click to see what changed</span></p>` : ''}${card(p, true, true)}</div>
+    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms"><div class="appr-main">${p.prev ? `<p class="upd-h">${icon('pencil', 'sm')}<span class="upd-t">Edited after you approved it</span>${(k => k.length ? k.map(([i, t]) => `<span class="chg-k">${icon(i, 'sm')}${t}</span>`).join('') : '<span class="chg-k">No real change</span>')(changeKinds(p))}</p>` : ''}${card(p, true, true)}</div>
       <button class="btn approve" data-approve="${p.id}" aria-label="Approve: ${esc(brandOf(p.brand_id).name)}, ${esc(longDay(p.post_date))}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
   dlg.querySelector('.dlg').onclick = async e => {
     const a = e.target.closest('[data-approve]'); if (!a) return;
