@@ -313,6 +313,7 @@ body.in-settings .nav,body.in-settings .seg,body.in-settings .filters{display:no
 .gate{max-width:440px}
 .appr{display:flex;gap:10px;align-items:center;animation:rise .3s var(--ease) backwards}
 .appr-main{flex:1;min-width:0}
+.appr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 12px}.appr-top .hint{margin:0;flex:1 1 220px}
 .appr.gone{animation:out .25s var(--ease-in) forwards}
 .dhead .st{margin-right:2px}
 .bar .btn .badge{background:var(--gold);color:var(--on-gold);border-radius:999px;min-width:22px;padding:1px 6px;font-size:12px;font-weight:750;text-align:center}
@@ -1397,22 +1398,41 @@ function openUpdates() {
 function openApprovals() {
   const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
   const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-  openDlg(`${head('To approve')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Click a post to read it in full or send it back with feedback.</p>
+  openDlg(`${head('To approve')}<div class="dbody"><div class="appr-top"><p class="hint">Click a post to read it in full or send it back with feedback.</p>${list.length > 1 ? `<button class="btn approve" data-approve-all>${icon('check')}Approve all (${list.length})</button>` : ''}</div>
     <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms"><div class="appr-main">${p.prev ? `<p class="upd-h"><span class="upd-t">${icon('pencil', 'sm')}Edited after approval</span><span class="chg-ks">${(k => k.length ? k.map(([i, t]) => `<span class="chg-k">${icon(i, 'sm')}<span>${t}</span></span>`).join('') : '<span class="chg-k">No real change</span>')(changeKinds(p))}</span></p>` : ''}${card(p, true, true)}</div>
       <button class="btn approve" data-approve="${p.id}" aria-label="Approve: ${esc(brandOf(p.brand_id).name)}, ${esc(longDay(p.post_date))}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
-  dlg.querySelector('.dlg').onclick = async e => {
-    const a = e.target.closest('[data-approve]'); if (!a) return;
+  const left = () => [...dlg.querySelectorAll('[data-approve]:not(:disabled)')];
+  const allBtn = () => dlg.querySelector('[data-approve-all]');
+  const relabel = () => { const b = allBtn(); if (!b) return; const n = left().length;
+    if (n < 2) b.remove(); else { delete b.dataset.armed; b.innerHTML = `${icon('check')}Approve all (${n})`; } };
+  const approveOne = async (a, bulk) => {
     const id = a.dataset.approve; a.disabled = true;
     try {
       await api.review(id, 'approve');
       const row = a.closest('.appr'); row.querySelector('.card').classList.add('stamp');
       a.innerHTML = icon('check') + 'Approved';
-      state.pendingAll = state.pendingAll.filter(p => p.id !== id); state.stamp = id; load();
+      state.pendingAll = state.pendingAll.filter(p => p.id !== id); state.stamp = id;
+      if (!bulk) { load(); relabel(); }
       setTimeout(() => {
         row.classList.add('gone');
         setTimeout(() => { row.remove(); if (!$('#apprList .appr')) $('#apprList').innerHTML = empty; }, 260);
       }, reduced() ? 300 : 900);
-    } catch (err) { pinFail(err); toast(errMsg(err), true); a.disabled = false; }
+      return true;
+    } catch (err) { pinFail(err); toast(errMsg(err), true); a.disabled = false; return false; }
+  };
+  dlg.querySelector('.dlg').onclick = async e => {
+    const all = e.target.closest('[data-approve-all]');
+    if (all) {
+      const rows = left();
+      // a second click confirms, so one stray click can't approve everything
+      if (!all.dataset.armed) { all.dataset.armed = 1; all.innerHTML = `${icon('check')}Sure? Approve ${rows.length}`; setTimeout(() => all.isConnected && all.dataset.armed && relabel(), 4000); return; }
+      all.disabled = true; let ok = 0;
+      for (const a of rows) { if (!(await approveOne(a, true))) break; ok++; }
+      load(); toast(`Approved ${ok} post${ok === 1 ? '' : 's'}`);
+      if (ok === rows.length) all.remove(); else { all.disabled = false; relabel(); }
+      return;
+    }
+    const a = e.target.closest('[data-approve]'); if (a) approveOne(a);
   };
 }
 
