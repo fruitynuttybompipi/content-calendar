@@ -1398,7 +1398,7 @@ function openApprovals() {
   const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
   const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
   openDlg(`${head('To approve')}<div class="dbody"><p class="hint" style="margin:0 0 12px">Click a post to read it in full or send it back with feedback.</p>
-    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms"><div class="appr-main">${p.prev ? `<p class="upd-h"><span class="upd-t">${icon('pencil', 'sm')}Edited after you approved it</span><span class="chg-ks">${(k => k.length ? k.map(([i, t]) => `<span class="chg-k">${icon(i, 'sm')}<span>${t}</span></span>`).join('') : '<span class="chg-k">No real change</span>')(changeKinds(p))}</span></p>` : ''}${card(p, true, true)}</div>
+    <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms"><div class="appr-main">${p.prev ? `<p class="upd-h"><span class="upd-t">${icon('pencil', 'sm')}Edited after approval</span><span class="chg-ks">${(k => k.length ? k.map(([i, t]) => `<span class="chg-k">${icon(i, 'sm')}<span>${t}</span></span>`).join('') : '<span class="chg-k">No real change</span>')(changeKinds(p))}</span></p>` : ''}${card(p, true, true)}</div>
       <button class="btn approve" data-approve="${p.id}" aria-label="Approve: ${esc(brandOf(p.brand_id).name)}, ${esc(longDay(p.post_date))}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
   dlg.querySelector('.dlg').onclick = async e => {
     const a = e.target.closest('[data-approve]'); if (!a) return;
