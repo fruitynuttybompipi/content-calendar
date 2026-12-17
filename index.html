@@ -101,7 +101,7 @@ input,textarea{caret-color:var(--accent)}
 .pend[aria-pressed=true]{border-color:var(--s-pending);background:color-mix(in oklab,var(--s-pending) 20%,var(--surface))}
 .pend b{background:var(--s-pending);color:var(--on-gold);border-radius:999px;min-width:24px;padding:1px 7px;font-size:12px;text-align:center}
 .avatar{width:var(--sz,22px);height:var(--sz,22px);border-radius:50%;flex:none;display:inline-grid;place-items:center;
-  background:var(--b);color:var(--fg,#fff);font-size:calc(var(--sz,22px)*.46);font-weight:750;overflow:hidden}
+  background:var(--bfill,var(--b));color:var(--fg,#fff);font-size:calc(var(--sz,22px)*.46);font-weight:750;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover;background:#fff}
 main{padding:0 20px 48px}
 
@@ -131,7 +131,7 @@ main{padding:0 20px 48px}
   background:color-mix(in oklab,var(--b) 15%,var(--surface));font-size:12px;text-align:left;min-width:0;transition:background .15s,box-shadow .15s}
 .chip:hover{background:color-mix(in oklab,var(--b) 26%,var(--surface));box-shadow:var(--sh-1)}
 .chip .th{width:26px;height:26px;border-radius:5px;object-fit:cover;flex:none;background:var(--canvas)}
-.chip .sw{width:26px;height:26px;border-radius:5px;flex:none;background:var(--b);display:grid;place-items:center;color:var(--fg,#fff)}
+.chip .sw{width:26px;height:26px;border-radius:5px;flex:none;background:var(--bfill,var(--b));display:grid;place-items:center;color:var(--fg,#fff)}
 .chip-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip-t b{font-weight:700;margin-right:4px}
 .chip .st-i{color:color-mix(in oklab,var(--sc) 70%,var(--ink))}
@@ -289,7 +289,7 @@ input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-rad
 @media (prefers-reduced-motion:reduce){
   .go-next>*,.go-prev>*,.go-view>*{animation:fade .2s ease-out}
   .dlg{animation:fade .18s ease-out} dialog.closing .dlg{animation:fade .12s ease-in reverse forwards}
-  #ctx,.mitem,.brow,.err{animation:fade .12s ease-out}
+  #ctx,.mitem,.brow,.err,.appr{animation:fade .12s ease-out}
   .stamp .st-i,.stamp .st .i{animation:fade .3s ease-out}
   #toast,#toast.show{transform:translate(-50%,0)}
   .card:hover .media img,.card:hover .media video,.swb:hover,.btn:active{transform:none}
@@ -604,7 +604,7 @@ dialog::backdrop{background:rgba(20,10,4,.6);backdrop-filter:none}
 
 <script src="config.js?v=2"></script>
 <!-- pixel avatars people make on PINPIN (same team, same Supabase project) -->
-<script src="https://fruitynuttybompipi.github.io/pinpin/avatar.js?v=1"></script>
+<script defer src="https://fruitynuttybompipi.github.io/pinpin/avatar.js?v=1"></script>
 <script type="module">
 const cfg = window.CC_CONFIG || {};
 const PLATFORMS = [
@@ -642,12 +642,16 @@ function toast(msg, err) {
   if (err) { const a = $('#sr-alert'); a.textContent = ''; setTimeout(() => (a.textContent = msg), 50); }
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), err ? 5000 : 2600);
 }
-// White or ink text, whichever reads better on a brand colour.
-function textOn(hex) {
-  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || ''); if (!m) return '#fff';
-  const L = m.slice(1).map(h => { const c = parseInt(h, 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
-  const lum = .2126 * L[0] + .7152 * L[1] + .0722 * L[2];
-  return (1.05 / (lum + .05)) >= ((lum + .05) / .0545) ? '#fff' : '#1a1c33';
+// Fill and text for a brand colour: white or ink, whichever reads better; if neither reaches 4.5:1
+// (mid-tones like #2e86ab), the fill is darkened until white text does.
+function brandInk(hex) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || ''); if (!m) return [hex, '#fff'];
+  let rgb = m.slice(1).map(h => parseInt(h, 16));
+  const lum = c => { const L = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * L[0] + .7152 * L[1] + .0722 * L[2]; };
+  const l0 = lum(rgb), w0 = 1.05 / (l0 + .05), d0 = (l0 + .05) / (lum([26, 28, 51]) + .05);   // vs white / vs ink #1a1c33
+  if (Math.max(w0, d0) >= 4.5) return [hex, w0 >= d0 ? '#fff' : '#1a1c33'];
+  while (1.05 / (lum(rgb) + .05) < 4.5) rgb = rgb.map(v => Math.floor(v * .92));
+  return ['#' + rgb.map(v => v.toString(16).padStart(2, '0')).join(''), '#fff'];
 }
 // Downscale big photos before upload. shortcut: JPEG/PNG/WebP only; GIF and video upload as-is.
 // Image compressor: resize to `max` px on the long side and re-encode before upload.
@@ -803,7 +807,7 @@ const avOf = e => { const a = (state.avatars || []).find(x => (x.email || '').to
 const avByName = n => avOf(state.members.find(m => m.name === n)?.email);
 const saveUi = () => localStorage.setItem('cc-ui', JSON.stringify({ view: state.view, platform: state.f.platform, status: state.f.status }));
 const brandOf = id => state.brands.find(b => b.id === id) || { name: 'Unknown brand', color: '#888888' };
-const brandVars = b => `--b:${esc(b.color)};--fg:${textOn(b.color)}`;
+const brandVars = b => { const [fill, fg] = brandInk(b.color); return `--b:${esc(b.color)};--bfill:${esc(fill)};--fg:${fg}`; };
 let api;
 
 function range() {
@@ -1032,12 +1036,14 @@ function changeKinds(p) {
 function changesHTML(p) {
   const o = p.prev, rows = [], same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
   const pfs = ids => (ids || []).map(id => PLATFORMS.find(x => x.id === id)?.label || id).join(', ') || 'none';
-  const pics = m => `<span class="thumbs">${(m || []).map(x => x.type === 'video' ? `<span class="vthumb">${icon('video', 'sm')}</span>` : `<img src="${esc(x.thumb || x.url)}" alt="">`).join('') || '<i>none</i>'}</span>`;
+  const count = m => { const v = (m || []).filter(x => x.type === 'video').length, i = (m || []).length - v;
+    return [i && `${i} image${i > 1 ? 's' : ''}`, v && `${v} video${v > 1 ? 's' : ''}`].filter(Boolean).join(', ') || 'none'; };
+  const pics = (m, when) => `<span class="thumbs" role="img" aria-label="${when}: ${count(m)}">${(m || []).map(x => x.type === 'video' ? `<span class="vthumb">${icon('video', 'sm')}</span>` : `<img src="${esc(x.thumb || x.url)}" alt="">`).join('') || '<i>none</i>'}</span>`;
   const was = (x, y) => `<del>${esc(x || 'none')}</del> → <ins>${esc(y || 'none')}</ins>`;
   if ((o.caption || '') !== (p.caption || '')) rows.push(['Caption', `<p class="diff">${diffText(o.caption, p.caption)}</p>`]);
   for (const x of PLATFORMS) { const a = o.platform_captions?.[x.id] || '', b = p.platform_captions?.[x.id] || '';
     if (a !== b) rows.push([`${x.label} caption`, `<p class="diff">${diffText(a, b)}</p>`]); }
-  if (!same((o.media || []).map(x => x.url), (p.media || []).map(x => x.url))) rows.push(['Visuals', `<span class="vis">${pics(o.media)}<span aria-label="changed to">→</span>${pics(p.media)}</span>`]);
+  if (!same((o.media || []).map(x => x.url), (p.media || []).map(x => x.url))) rows.push(['Visuals', `<span class="vis">${pics(o.media, 'Before')}<span aria-hidden="true">→</span>${pics(p.media, 'After')}</span>`]);
   if (!same(o.platforms, p.platforms)) rows.push(['Platforms', was(pfs(o.platforms), pfs(p.platforms))]);
   if (o.brand_id !== p.brand_id) rows.push(['Brand', was(brandOf(o.brand_id).name, brandOf(p.brand_id).name)]);
   if ((o.hashtags || '') !== (p.hashtags || '')) rows.push(['Hashtags', `<p class="diff">${diffText(o.hashtags, p.hashtags)}</p>`]);
@@ -1398,12 +1404,12 @@ function openUpdates() {
 function openApprovals() {
   const empty = `<div class="empty">${icon('check')}<b>All caught up.</b>Nothing is waiting for your approval.</div>`;
   const list = [...state.pendingAll].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-  openDlg(`${head('To approve')}<div class="dbody"><div class="appr-top"><p class="hint">Click a post to read it in full or send it back with feedback.</p>${list.length > 1 ? `<button class="btn approve" data-approve-all>${icon('check')}Approve all (${list.length})</button>` : ''}</div>
+  openDlg(`${head('To approve')}<div class="dbody"><div class="appr-top"><p class="hint">Click a post to read it in full or send it back with feedback.</p>${list.length > 1 ? `<button class="btn approve" data-approve-all>${icon('check')}Approve all (${list.length})</button>` : ''}<span class="sr" id="apprLive" aria-live="polite"></span></div>
     <div class="stack" id="apprList">${list.map((p, i) => `<div class="appr" style="animation-delay:${Math.min(i, 6) * 40}ms"><div class="appr-main">${p.prev ? `<p class="upd-h"><span class="upd-t">${icon('pencil', 'sm')}Edited after approval</span><span class="chg-ks">${(k => k.length ? k.map(([i, t]) => `<span class="chg-k">${icon(i, 'sm')}<span>${t}</span></span>`).join('') : '<span class="chg-k">No real change</span>')(changeKinds(p))}</span></p>` : ''}${card(p, true, true)}</div>
       <button class="btn approve" data-approve="${p.id}" aria-label="Approve: ${esc(brandOf(p.brand_id).name)}, ${esc(longDay(p.post_date))}">${icon('check')}Approve</button></div>`).join('') || empty}</div></div>`, true);
   const left = () => [...dlg.querySelectorAll('[data-approve]:not(:disabled)')];
   const allBtn = () => dlg.querySelector('[data-approve-all]');
-  const relabel = () => { const b = allBtn(); if (!b) return; const n = left().length;
+  const relabel = () => { const b = allBtn(); $('#apprLive') && ($('#apprLive').textContent = ''); if (!b) return; const n = left().length;
     if (n < 2) b.remove(); else { delete b.dataset.armed; b.innerHTML = `${icon('check')}Approve all (${n})`; } };
   const approveOne = async (a, bulk) => {
     const id = a.dataset.approve; a.disabled = true;
@@ -1425,7 +1431,10 @@ function openApprovals() {
     if (all) {
       const rows = left();
       // a second click confirms, so one stray click can't approve everything
-      if (!all.dataset.armed) { all.dataset.armed = 1; all.innerHTML = `${icon('check')}Sure? Approve ${rows.length}`; setTimeout(() => all.isConnected && all.dataset.armed && relabel(), 4000); return; }
+      if (!all.dataset.armed) { all.dataset.armed = Date.now(); all.innerHTML = `${icon('check')}Sure? Approve ${rows.length}`;
+        $('#apprLive').textContent = `Press again to approve all ${rows.length} posts.`;
+        setTimeout(() => all.isConnected && all.dataset.armed && relabel(), 4000); return; }
+      if (Date.now() - all.dataset.armed < 600) return; // a double-click is not a confirmation
       all.disabled = true; let ok = 0;
       for (const a of rows) { if (!(await approveOne(a, true))) break; ok++; }
       load(); toast(`Approved ${ok} post${ok === 1 ? '' : 's'}`);
